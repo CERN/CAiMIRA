@@ -3,6 +3,7 @@ import datetime
 import logging
 import typing
 import re
+import json
 
 from collections import defaultdict
 import numpy as np
@@ -52,7 +53,7 @@ class VirusFormData(FormData):
     room_heating_option: bool
     room_number: str
     sensor_in_use: str
-    short_range_interactions: dict
+    short_range_interactions: list
     short_range_occupants: int
     short_range_option: str
     simulation_name: str
@@ -160,45 +161,8 @@ class VirusFormData(FormData):
                                 raise TypeError(
                                     f'Wrong time format - "HH:MM". Got "{time}".')
 
-        # Validate specific inputs - precise activity
-        if self.precise_activity != {}:
-            if type(self.precise_activity) is not dict:
-                raise TypeError(
-                    'The precise activities should be in a dictionary.')
-
-            dict_keys = list(self.precise_activity.keys())
-            if "physical_activity" not in dict_keys:
-                raise TypeError(
-                    f'Unable to fetch "physical_activity" key. Got "{dict_keys[0]}".')
-            if "respiratory_activity" not in dict_keys:
-                raise TypeError(
-                    f'Unable to fetch "respiratory_activity" key. Got "{dict_keys[1]}".')
-
-            if type(self.precise_activity['physical_activity']) is not str:
-                raise TypeError(
-                    'The physical activities should be a single string.')
-
-            if type(self.precise_activity['respiratory_activity']) is not list:
-                raise TypeError(
-                    'The respiratory activities should be in a list.')
-
-            total_percentage = 0
-            for respiratory_activity in self.precise_activity['respiratory_activity']:
-                if type(respiratory_activity) is not dict:
-                    raise TypeError(
-                        'Each respiratory activity should be defined in a dictionary.')
-                dict_keys = list(respiratory_activity.keys())
-                if "type" not in dict_keys:
-                    raise TypeError(
-                        f'Unable to fetch "type" key. Got "{dict_keys[0]}".')
-                if "percentage" not in dict_keys:
-                    raise TypeError(
-                        f'Unable to fetch "percentage" key. Got "{dict_keys[1]}".')
-                total_percentage += respiratory_activity['percentage']
-
-            if total_percentage != 100:
-                raise ValueError(
-                    f'The sum of all respiratory activities should be 100. Got {total_percentage}.')
+        if not self.occupancy:
+            self.validate_precise_activity()
 
         # Validate number of people with short-range interactions
         if not self.occupancy:
@@ -206,7 +170,7 @@ class VirusFormData(FormData):
             max_occupants_for_sr = self.total_people - self.infected_people
         else:
             max_occupants_for_sr = 0
-            for group_id, group in self.occupancy.items():
+            for group in self.occupancy['groups']:
                 exposed_occupants_in_group = group['total_people'] - group['infected']
                 max_occupants_for_sr = max(max_occupants_for_sr, exposed_occupants_in_group)
                 
@@ -231,6 +195,51 @@ class VirusFormData(FormData):
                         raise ValueError(f'Incompatible number of occupancy groups in the short_range_interactions input. Got {len(self.short_range_interactions)} groups when the maximum is {len(self.occupancy)} (from the occupancy input).')
                 for group_id, interactions in self.short_range_interactions.items():
                     self.validate_short_range_interaction_input(group_id, interactions)
+
+    def validate_precise_activity(self, dynamic_group: typing.Optional[dict] = None):
+        if self.occupancy and dynamic_group:
+            precise_activity = dynamic_group['precise_activity']
+        else:
+            precise_activity = self.precise_activity
+        
+        if precise_activity != {}:
+            if type(precise_activity) is not dict:
+                raise TypeError(
+                    'The precise activities should be in a dictionary.')
+
+            dict_keys = list(precise_activity.keys())
+            if "physical_activity" not in dict_keys:
+                raise TypeError(
+                    f'Unable to fetch "physical_activity" key. Got "{dict_keys[0]}".')
+            if "respiratory_activity" not in dict_keys:
+                raise TypeError(
+                    f'Unable to fetch "respiratory_activity" key. Got "{dict_keys[1]}".')
+
+            if type(precise_activity['physical_activity']) is not str:
+                raise TypeError(
+                    'The physical activities should be a single string.')
+
+            if type(precise_activity['respiratory_activity']) is not list:
+                raise TypeError(
+                    'The respiratory activities should be in a list.')
+
+            total_percentage = 0
+            for respiratory_activity in precise_activity['respiratory_activity']:
+                if type(respiratory_activity) is not dict:
+                    raise TypeError(
+                        'Each respiratory activity should be defined in a dictionary.')
+                dict_keys = list(respiratory_activity.keys())
+                if "type" not in dict_keys:
+                    raise TypeError(
+                        f'Unable to fetch "type" key. Got "{dict_keys[0]}".')
+                if "percentage" not in dict_keys:
+                    raise TypeError(
+                        f'Unable to fetch "percentage" key. Got "{dict_keys[1]}".')
+                total_percentage += respiratory_activity['percentage']
+
+            if total_percentage != 100:
+                raise ValueError(
+                    f'The sum of all respiratory activities should be 100. Got {total_percentage}.')
     
     def initialize_room(self) -> models.Room:
         # Initializes room with volume either given directly or as product of area and height
@@ -302,7 +311,7 @@ class VirusFormData(FormData):
         
         else:
             exposure_model_set = []
-            for exposure_group in self.occupancy.keys():
+            for dynamic_group in self.occupancy["groups"]:
                 short_range = defaultdict(list)
                 if self.short_range_option == "short_range_yes":
                     sr_expiration_distributions = short_range_expiration_distributions(self.data_registry)
@@ -319,7 +328,7 @@ class VirusFormData(FormData):
                                 distance=distances,
                             ))
 
-                exposed_population = self.exposed_population(exposure_group)
+                exposed_population = self.exposed_population(dynamic_group)
                 sr_models: typing.Tuple[models.ShortRangeModel, ...] = tuple(short_range[exposure_group])
                 exposure_model = mc.ExposureModel(
                     data_registry=self.data_registry,
@@ -554,50 +563,80 @@ class VirusFormData(FormData):
         )
         return infected
 
-    def exposed_population(self, exposure_group: typing.Optional[str] = None) -> mc.Population:
+    def exposed_population(self, dynamic_group: dict = None) -> mc.Population:
         """
         Generates an exposed Population class, for both static and
         dynamic occupancy. The number of people is constant for a
         single group of exposed population, except when breaks are defined.
         """
         # Occupancy
-        if not exposure_group and not self.occupancy:
+        if not dynamic_group and not self.occupancy:
             # The number of exposed occupants is the total number of occupants
             # minus the number of infected occupants.
             exposed_occupancy = self.total_people - self.infected_people
             exposed_presence = self.exposed_present_interval()
-        elif exposure_group:
-            dynamic_group = self.occupancy[exposure_group]
+
+            # Activity
+            activity_defn = (dynamic_group['precise_activity']['physical_activity']
+                                if dynamic_group['activity_type'] == 'precise'
+                                else str(self.data_registry.population_scenario_activity[dynamic_group['activity_type']]['activity']))
+            activity = activity_distributions(self.data_registry)[activity_defn]
+    
+            # Vaccination
+            if (self.vaccine_option):
+                if (self.vaccine_booster_option and self.vaccine_booster_type != 'Other'):
+                    host_immunity = [vaccine['VE'] for vaccine in data.vaccine_booster_host_immunity if
+                                        vaccine['primary series vaccine'] == self.vaccine_type and
+                                        vaccine['booster vaccine'] == self.vaccine_booster_type][0]
+                else:
+                    host_immunity = data.vaccine_primary_host_immunity[self.vaccine_type]
+            else:
+                host_immunity = 0.
+    
+            return mc.Population(
+                identifier="group_1",
+                number=exposed_occupancy,
+                presence=exposed_presence,
+                activity=activity,
+                mask=self.mask(),
+                host_immunity=host_immunity,
+            )
+        
+        elif dynamic_group:
             exposed_occupancy = dynamic_group['total_people'] - dynamic_group['infected']
             exposed_presence = self.generate_exposed_presence(dynamic_group['presence'])
 
-        # Activity
-        activity_defn = (self.precise_activity['physical_activity']
-                         if self.activity_type == 'precise'
-                         else str(self.data_registry.population_scenario_activity[self.activity_type]['activity']))
-        activity = activity_distributions(self.data_registry)[activity_defn]
+            # Activity
+            activity_defn = (self.precise_activity['physical_activity']
+                            if self.activity_type == 'precise'
+                            else str(self.data_registry.population_scenario_activity[self.activity_type]['activity']))
+            activity = activity_distributions(self.data_registry)[activity_defn]
 
-        # Vaccination
-        if (self.vaccine_option):
-            if (self.vaccine_booster_option and self.vaccine_booster_type != 'Other'):
-                host_immunity = [vaccine['VE'] for vaccine in data.vaccine_booster_host_immunity if
-                                 vaccine['primary series vaccine'] == self.vaccine_type and
-                                 vaccine['booster vaccine'] == self.vaccine_booster_type][0]
+            # Vaccination
+            if dynamic_group['vaccine_option']:
+                if (dynamic_group['vaccine_booster_option'] and dynamic_group['vaccine_booster_type'] != 'Other'):
+                    host_immunity = [vaccine['VE'] for vaccine in data.vaccine_booster_host_immunity if
+                                    vaccine['primary series vaccine'] == dynamic_group['vaccine_type'] and
+                                    vaccine['booster vaccine'] == dynamic_group['vaccine_booster_type']]
+                else:
+                    host_immunity = data.vaccine_primary_host_immunity[dynamic_group['vaccine_type']]
             else:
-                host_immunity = data.vaccine_primary_host_immunity[self.vaccine_type]
-        else:
-            host_immunity = 0.
+                host_immunity = 0.
 
-        identifier = exposure_group if exposure_group else "group_1"
-        exposed = mc.Population(
-            identifier=identifier,
-            number=exposed_occupancy,
-            presence=exposed_presence,
-            activity=activity,
-            mask=self.mask(),
-            host_immunity=host_immunity,
-        )
-        return exposed
+            # Mask
+            if dynamic_group['mask_wearing_option'] == 'mask_on':
+                mask = mask_distributions(self.data_registry)[dynamic_group['mask_type']]
+            else:
+                mask = models.Mask.types['No mask']
+
+            return mc.Population(
+                identifier=dynamic_group['identifier'],
+                number=exposed_occupancy,
+                presence=exposed_presence,
+                activity=activity,
+                mask=mask,
+                host_immunity=host_immunity,
+            )
 
     def short_range_interval(self, interaction) -> models.SpecificInterval:
         start_time = time_string_to_minutes(interaction['start_time'])
@@ -658,12 +697,85 @@ def baseline_raw_form_data() -> typing.Dict[str, typing.Union[str, float]]:
         'mask_type': 'Type I',
         'mask_wearing_option': 'mask_off',
         'mechanical_ventilation_type': '',
-        'occupancy': '{}',
+        'occupancy': json.dumps({
+            'virus_type': 'SARS_CoV_2', # All infected are infected by the same virus variant
+            'geographic_cases': 0,
+            'geographic_population': 0,
+            'ascertainment_bias': 'confidence_low',
+            'groups': [
+                {
+                    'identifier': "group_1",
+                    'total_people': 5,
+                    'infected': 2,
+                    'presence': [
+                        {'start_time': '09:00', 'finish_time': '12:00'},
+                        {'start_time': '13:00', 'finish_time': '17:00'},
+                    ],
+                    'mask_type': 'Type I', # TODO: rename as mask_option (can also be 'No mask')
+                    'mask_wearing_option': 'mask_off', # TODO: redundant
+                    'vaccine_option': '0', # TODO: binary, redundant?
+                    'vaccine_type': 'Ad26.COV2.S_(Janssen)',
+                    'vaccine_booster_option': '0', # TODO: binary, redundant?
+                    'vaccine_booster_type': 'AZD1222_(AstraZeneca)',
+                    'activity_type': 'precise',
+                    'precise_activity': {
+                        'physical_activity': "Seated",
+                        'physical_activity': '',
+                        'respiratory_activity': [
+                            {'type': "Speaking", 'percentage': 1/2},
+                            {'type': "Breathing",'percentage': 1/4},
+                            {'type': "Shouting",'percentage': 1/4},
+                        ],
+                    },
+                },
+                {
+                    'identifier': "group_2",
+                    'total_people': 5,
+                    'infected': 2,
+                    'presence': [
+                        {'start_time': '09:00', 'finish_time': '12:00'},
+                        {'start_time': '13:00', 'finish_time': '17:00'},
+                    ],
+                    'mask_type': 'Type I', # TODO: rename as mask_option (can also be 'No mask')
+                    'mask_wearing_option': 'mask_on', # TODO: redundant
+                    'vaccine_option': '0', # TODO: binary, redundant?
+                    'vaccine_type': 'Ad26.COV2.S_(Janssen)',
+                    'vaccine_booster_option': '0', # TODO: binary, redundant?
+                    'vaccine_booster_type': 'AZD1222_(AstraZeneca)',
+                    'activity_type': 'office',
+                    'precise_activity': '{}',
+                },
+            ]
+        }),
+        'short_range_interactions': json.dumps([
+            {
+                'exposed_id': 'group_1',
+                'n_exposed': 1,
+                'infected_id': 'group_2',
+                'activity_type': 'office',
+                'precise_activity': '{}',
+                'distance': '',
+                'duration': [
+                    {'start_time': '08:00', 'finish_time': '08:15'},
+                ],
+            },
+            {
+                'exposed_id': 'group_1',
+                'n_exposed': 2,
+                'infected_id': 'group_2',
+                'activity_type': 'office',
+                'precise_activity': '{}',
+                'distance': '',
+                'duration': [
+                    {'start_time': '09:00', 'finish_time': '09:15'},
+                    {'start_time': '11:00', 'finish_time': '12:00'},
+                ],
+            },
+        ]),
         'opening_distance': '0.2',
         'room_heating_option': '0',
         'room_number': '123',
         'room_volume': '75',
-        'short_range_interactions': '{}',
         'short_range_option': 'short_range_no',
         'simulation_name': 'Test',
         'total_people': '10',
@@ -688,35 +800,33 @@ def baseline_raw_form_data_dynamic_occupancy() -> typing.Dict[str, typing.Union[
     return {
         'simulation_name': 'Test',
         'calculator_version': calculator_version,
-        'environment': {
-            'location_name': 'Geneva',
-            'location_latitude': 46.20833,
-            'location_longitude': 6.14275,
-            'room_number': '123', # TODO: redundant?
-            'volume_type': 'room_volume_explicit', # TODO: binary, redundant?
-            'room_volume': '75',
-            'ceiling_height': '',
-            'floor_area': '',
-            'event_month': 'January',
-            'inside_temp': '293.',
-            'room_heating_option': '0',
-            'humidity': '0.5',
-            'ventilation_type': 'natural_ventilation',
-            'opening_distance': '0.2',
-            'window_height': '2',
-            'window_opening_regime': 'windows_open_permanently',
-            'window_type': 'window_sliding',
-            'window_width': '2',
-            'windows_duration': '10',
-            'windows_frequency': '60',
-            'windows_number': '1', # TODO: allow different sizes of windows in dict?
-            'mechanical_ventilation_type': '',
-            'air_changes': '',
-            'air_supply': '',
-            'hepa_amount': '250',
-            'hepa_option': '0', # TODO: binary, redundant?
-        },
-        'occupancy': {
+        'location_name': 'Geneva',
+        'location_latitude': 46.20833,
+        'location_longitude': 6.14275,
+        'room_number': '123', # TODO: redundant?
+        'volume_type': 'room_volume_explicit', # TODO: binary, redundant?
+        'room_volume': '75',
+        'ceiling_height': '',
+        'floor_area': '',
+        'event_month': 'January',
+        'inside_temp': '293.',
+        'room_heating_option': '0',
+        'humidity': '0.5',
+        'ventilation_type': 'natural_ventilation',
+        'opening_distance': '0.2',
+        'window_height': '2',
+        'window_opening_regime': 'windows_open_permanently',
+        'window_type': 'window_sliding',
+        'window_width': '2',
+        'windows_duration': '10',
+        'windows_frequency': '60',
+        'windows_number': '1', # TODO: allow different sizes of windows in dict?
+        'mechanical_ventilation_type': '',
+        'air_changes': '',
+        'air_supply': '',
+        'hepa_amount': '250',
+        'hepa_option': '0', # TODO: binary, redundant?
+        'occupancy': str({
             'virus_type': 'SARS_CoV_2', # All infected are infected by the same virus variant
             'geographic_cases': 0,
             'geographic_population': 0,
@@ -736,31 +846,53 @@ def baseline_raw_form_data_dynamic_occupancy() -> typing.Dict[str, typing.Union[
                     'vaccine_type': 'Ad26.COV2.S_(Janssen)',
                     'vaccine_booster_option': '0', # TODO: binary, redundant?
                     'vaccine_booster_type': 'AZD1222_(AstraZeneca)',
-                    'activity_type': 'office', # TODO: change to fully specify activity and expiration
+                    'activity_type': 'office',
+                    'precise_activity': '{}',
                 },
                 {
-                    'identifier': 'group_2',
-                    'total_people': ...
+                    'identifier': "group_2",
+                    'total_people': 5,
+                    'infected': 2,
+                    'presence': [
+                        {'start_time': '09:00', 'finish_time': '12:00'},
+                        {'start_time': '13:00', 'finish_time': '17:00'},
+                    ],
+                    'mask_type': 'Type I', # TODO: rename as mask_option (can also be 'No mask')
+                    'mask_wearing_option': 'mask_on', # TODO: redundant
+                    'vaccine_option': '0', # TODO: binary, redundant?
+                    'vaccine_type': 'Ad26.COV2.S_(Janssen)',
+                    'vaccine_booster_option': '0', # TODO: binary, redundant?
+                    'vaccine_booster_type': 'AZD1222_(AstraZeneca)',
+                    'activity_type': 'office',
+                    'precise_activity': '{}',
                 },
             ]
-        },
-        'short_range_interactions': [
+        }),
+        'short_range_interactions': str([
+            {
+                'exposed_id': 'group_1',
+                'n_exposed': 1,
+                'infected_id': 'group_2',
+                'activity_type': 'office',
+                'precise_activity': '{}',
+                'distance': '',
+                'duration': [
+                    {'start_time': '08:00', 'finish_time': '08:15'},
+                ],
+            },
             {
                 'exposed_id': 'group_1',
                 'n_exposed': 2,
                 'infected_id': 'group_2',
-                'activity': '', # assumed equal for infected and exposed
-                'expiration': '',
+                'activity_type': 'office',
+                'precise_activity': '{}',
                 'distance': '',
                 'duration': [
                     {'start_time': '09:00', 'finish_time': '09:15'},
                     {'start_time': '11:00', 'finish_time': '12:00'},
                 ],
             },
-            {
-                'exposed_id': ...
-            },
-        ],
+        ]),
         'report_options': {
             'conditional_probability_viral_loads': '0', # show infection probability conditional on viral load distribution
             'short_range_option': 'short_range_no', #TODO: binary?
@@ -819,7 +951,8 @@ def reduced_baseline_raw_form_data_dynamic_occupancy() -> typing.Dict[str, typin
                     'mask_type': 'Type I', # TODO: rename as mask_option (can also be 'No mask')
                     'vaccine_type': 'Ad26.COV2.S_(Janssen)',
                     'vaccine_booster_type': 'AZD1222_(AstraZeneca)',
-                    'activity_type': 'office', # TODO: change to fully specify activity and expiration
+                    'activity_type': 'office',
+                    'precise_activity': '{}',
                 },
                 {
                     'identifier': 'group_2',
@@ -832,8 +965,8 @@ def reduced_baseline_raw_form_data_dynamic_occupancy() -> typing.Dict[str, typin
                 'exposed_id': 'group_1',
                 'n_exposed': 2,
                 'infected_id': 'group_2',
-                'activity': '', # assumed equal for infected and exposed
-                'expiration': '',
+                'activity_type': 'office', # assumed equal for infected and exposed
+                'precise_activity': '{}',
                 'distance': '',
                 'duration': [
                     {'start_time': '09:00', 'finish_time': '09:15'},

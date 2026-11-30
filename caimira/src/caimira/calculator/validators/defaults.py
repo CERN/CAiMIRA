@@ -59,7 +59,7 @@ DEFAULTS = {
     'short_range_option': 'short_range_no',
     'simulation_name': NO_DEFAULT,
     'specific_breaks': '{}',
-    'total_people': NO_DEFAULT,
+    'total_people': 0,
     'vaccine_booster_option': False,
     'vaccine_booster_type': 'AZD1222_(AstraZeneca)',
     'vaccine_option': False,

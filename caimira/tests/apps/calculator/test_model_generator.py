@@ -19,6 +19,11 @@ def test_model_from_dict(baseline_form_data, data_registry):
     form = virus_validator.VirusFormData.from_dict(baseline_form_data, data_registry)
     assert isinstance(form.build_model(), models.ExposureModelGroup)
 
+def test_dyn_occ_model_from_dict(baseline_form_data_dynamic_occupancy, data_registry):
+    form = virus_validator.VirusFormData.from_dict(baseline_form_data_dynamic_occupancy, data_registry)
+    print(form)
+    assert isinstance(form.build_model(), models.ExposureModelGroup)
+
 
 def test_model_from_dict_invalid(baseline_form_data, data_registry):
     baseline_form_data['invalid_item'] = 'foobar'

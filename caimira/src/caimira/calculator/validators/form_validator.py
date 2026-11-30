@@ -227,12 +227,26 @@ class FormData:
                         f'Short-range interaction {interaction} does not fall within any presence interval in occupancy group "{group_id}".'
                     )
     
-    def validate_dynamic_exposed_format(self, group_id: str, group: typing.Dict):
+    def validate_dynamic_occupancy_format(self, occupancy: typing.Dict):
         """
         Validates the expected keywords for the occupancy input.
         """       
         # Parameters in each presence entry
+        occupancy_params = occupancy.keys()
+
+        if 'groups' not in occupancy_params:
+            raise TypeError(f'Missing "groups" key in occupancy. Got keys: {", ".join(occupancy_params)}.')
+        else:
+            for group in occupancy['groups']:
+                self.validate_group_format(group)
+        
+    def validate_group_format(self, group: typing.Dict):
+        # Parameters in each presence entry
         group_params = group.keys()
+        if 'identifier' not in group_params:
+            raise TypeError(f'Missing "identifier" key for occupancy group. Got keys: {", ".join(group_params)}.')
+        
+        group_id = group['identifier']
 
         # Total people input
         if 'total_people' not in group_params:
@@ -249,19 +263,19 @@ class FormData:
             infected = group['infected']
             if not isinstance(infected, int) or infected < 0:
                 raise ValueError(f'The infected input in occupancy group "{group_id}" should be a non-negative integer. Got {infected}.')
-            elif infected > total_people: # Validate number of infected <= number of total people
+            elif infected > total_people:
                 raise ValueError(f'The number of infected people ({infected}) cannot be greater than the total people ({total_people}).')
 
-        # Presence input
-        if 'presence' not in group_params:
-            raise TypeError(f'Missing "presence" key in occupancy group "{group_id}". Got keys: {", ".join(group_params)}.')
-        
-    def get_start_and_finish_time(self, entry: typing.Dict) -> typing.Tuple:
+        self.validate_group_presence_input(group_id, group['presence'])
+
+    def get_start_and_finish_time(self, entry: typing.Dict) -> typing.Tuple: # TODO: remove
         entry_start = time_string_to_minutes(entry["start_time"])/60
         if "finish_time" in entry:
             entry_finish = time_string_to_minutes(entry["finish_time"])/60
         else:
             entry_finish = entry_start + entry['duration']/60
+        if entry_start > entry_finish:
+            raise ValueError
         return entry_start, entry_finish
     
     def check_interaction_is_within_long_range(self, interaction: typing.Dict, existing_interactions: typing.List, 
@@ -376,13 +390,7 @@ class FormData:
             # Occupancy input is defined
             else:
                 # Checks if occupancy input is a valid dict
-                if self.occupancy and isinstance(self.occupancy, typing.Dict):
-                    # The key is the actual identifier
-                    for group_id, group in self.occupancy.items():
-                        # For each group, validate input format
-                        self.validate_dynamic_exposed_format(group_id, group)
-                        # ...as well as the respective presence input
-                        self.validate_group_presence_input(group_id, group['presence'])
+                self.validate_dynamic_occupancy_format(self.occupancy)
         else:
             raise TypeError(f'The "occupancy" input should be a valid dictionary. Got {self.occupancy}.')
 
@@ -695,7 +703,7 @@ class FormData:
         infected_intervals = []
 
         # Extract presence data
-        for group in occupancy.values():
+        for group in occupancy['groups']:
             infected = group["infected"]
             for period in group["presence"]:
                 start_time = time_string_to_minutes(period['start_time']) / 60
