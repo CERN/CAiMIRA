@@ -552,7 +552,7 @@ class DataRegistry:
             "expiration": {"Breathing": 1, "Speaking": 9},
             "references": "N/A.",
         },
-        "precise": {"placeholder": "Precise", "activity": "", "expiration": {}, "references": "N/A."},
+        "custom": {"placeholder": "Custom", "activity": "", "expiration": {}, "references": "N/A."},
     }
 
     def to_dict(self):

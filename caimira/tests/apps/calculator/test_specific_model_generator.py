@@ -51,9 +51,9 @@ def test_specific_break_time(break_input, error, baseline_form: virus_validator.
 
 
 @pytest.mark.parametrize(
-    ["precise_activity_input", "error"],
+    ["custom_activity_input", "error"],
     [
-        [["physical_activity", "Light activity", "respiratory_activity", [{"type": "Breathing", "percentage": 50}, {"type": "Speaking", "percentage": 50}]], "The precise activities should be in a dictionary."],
+        [["physical_activity", "Light activity", "respiratory_activity", [{"type": "Breathing", "percentage": 50}, {"type": "Speaking", "percentage": 50}]], "The custom activities should be in a dictionary."],
         [{"pysical_activity": "Light activity", "respiratory_activity": [{"type": "Breathing", "percentage": 50}, {"type": "Speaking", "percentage": 50}]}, 'Unable to fetch "physical_activity" key. Got "pysical_activity".'],
         [{"physical_activity": "Light activity", "rspiratory_activity": [{"type": "Breathing", "percentage": 50}, {"type": "Speaking", "percentage": 50}]}, 'Unable to fetch "respiratory_activity" key. Got "rspiratory_activity".'],
         [{"physical_activity": ["Light activity"], "respiratory_activity": [{"type": "Breathing", "percentage": 50}, {"type": "Speaking", "percentage": 50}]}, "The physical activities should be a single string."],
@@ -63,14 +63,14 @@ def test_specific_break_time(break_input, error, baseline_form: virus_validator.
         [{"physical_activity": "Light activity", "respiratory_activity": [{"type": "Breathing", "percentag": 50}, {"type": "Speaking", "percentage": 50}]}, 'Unable to fetch "percentage" key. Got "percentag".'],
     ]
 )
-def test_precise_activity_structure(precise_activity_input, error, baseline_form: virus_validator.VirusFormData, data_registry: DataRegistry):
-    baseline_form.precise_activity = precise_activity_input
+def test_custom_activity_structure(custom_activity_input, error, baseline_form: virus_validator.VirusFormData, data_registry: DataRegistry):
+    baseline_form.custom_activity = custom_activity_input
     with pytest.raises(TypeError, match=error):
         baseline_form.validate()
 
 
 @pytest.mark.parametrize(
-    ["precise_activity_input", "error"],
+    ["custom_activity_input", "error"],
     [
         [{"physical_activity": "Light activity", "respiratory_activity": [{"type": "Breathing", "percentage": 10}, {"type": "Speaking", "percentage": 50}]}, 'The sum of all respiratory activities should be 100. Got 60.'],
         [{"physical_activity": "Light activity", "respiratory_activity": [{"type": "Breathing", "percentage": 50}, {"type": "Speaking", "percentage": 10}]}, 'The sum of all respiratory activities should be 100. Got 60.'],
@@ -78,7 +78,7 @@ def test_precise_activity_structure(precise_activity_input, error, baseline_form
         [{"physical_activity": "Light activity", "respiratory_activity": [{"type": "Breathing", "percentage": 50}]}, 'The sum of all respiratory activities should be 100. Got 50.'],
     ]
 )
-def test_sum_precise_activity(precise_activity_input, error, baseline_form: virus_validator.VirusFormData):
-    baseline_form.precise_activity = precise_activity_input
+def test_sum_custom_activity(custom_activity_input, error, baseline_form: virus_validator.VirusFormData):
+    baseline_form.custom_activity = custom_activity_input
     with pytest.raises(ValueError, match=error):
         baseline_form.validate()

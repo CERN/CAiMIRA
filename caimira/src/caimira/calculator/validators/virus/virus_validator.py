@@ -49,7 +49,7 @@ class VirusFormData(FormData):
     mask_wearing_option: str
     mechanical_ventilation_type: str
     opening_distance: float
-    precise_activity: dict
+    custom_activity: dict
     room_heating_option: bool
     room_number: str
     sensor_in_use: str
@@ -162,7 +162,7 @@ class VirusFormData(FormData):
                                     f'Wrong time format - "HH:MM". Got "{time}".')
 
         if not self.occupancy:
-            self.validate_precise_activity()
+            self.validate_custom_activity()
 
         # Validate number of people with short-range interactions
         if not self.occupancy:
@@ -196,18 +196,18 @@ class VirusFormData(FormData):
                 for group_id, interactions in self.short_range_interactions.items():
                     self.validate_short_range_interaction_input(group_id, interactions)
 
-    def validate_precise_activity(self, dynamic_group: typing.Optional[dict] = None):
+    def validate_custom_activity(self, dynamic_group: typing.Optional[dict] = None):
         if self.occupancy and dynamic_group:
-            precise_activity = dynamic_group['precise_activity']
+            custom_activity = dynamic_group['custom_activity']
         else:
-            precise_activity = self.precise_activity
+            custom_activity = self.custom_activity
         
-        if precise_activity != {}:
-            if type(precise_activity) is not dict:
+        if custom_activity != {}:
+            if type(custom_activity) is not dict:
                 raise TypeError(
-                    'The precise activities should be in a dictionary.')
+                    'The custom activities should be in a dictionary.')
 
-            dict_keys = list(precise_activity.keys())
+            dict_keys = list(custom_activity.keys())
             if "physical_activity" not in dict_keys:
                 raise TypeError(
                     f'Unable to fetch "physical_activity" key. Got "{dict_keys[0]}".')
@@ -215,16 +215,16 @@ class VirusFormData(FormData):
                 raise TypeError(
                     f'Unable to fetch "respiratory_activity" key. Got "{dict_keys[1]}".')
 
-            if type(precise_activity['physical_activity']) is not str:
+            if type(custom_activity['physical_activity']) is not str:
                 raise TypeError(
                     'The physical activities should be a single string.')
 
-            if type(precise_activity['respiratory_activity']) is not list:
+            if type(custom_activity['respiratory_activity']) is not list:
                 raise TypeError(
                     'The respiratory activities should be in a list.')
 
             total_percentage = 0
-            for respiratory_activity in precise_activity['respiratory_activity']:
+            for respiratory_activity in custom_activity['respiratory_activity']:
                 if type(respiratory_activity) is not dict:
                     raise TypeError(
                         'Each respiratory activity should be defined in a dictionary.')
@@ -264,15 +264,15 @@ class VirusFormData(FormData):
         sample_size = sample_size or self.data_registry.monte_carlo['sample_size']
         room: models.Room = self.initialize_room()
         ventilation: models._VentilationBase = self.ventilation()
-        infected_population: models.InfectedPopulation = self.infected_population()
-
-        geographical_data: models.Cases = mc.Cases(
-            geographic_population=self.geographic_population,
-            geographic_cases=self.geographic_cases,
-            ascertainment_bias=CONFIDENCE_LEVEL_OPTIONS[self.ascertainment_bias],
-        )
 
         if not self.occupancy:
+            geographical_data: models.Cases = mc.Cases(
+                geographic_population=self.geographic_population,
+                geographic_cases=self.geographic_cases,
+                ascertainment_bias=CONFIDENCE_LEVEL_OPTIONS[self.ascertainment_bias],
+            )
+            virus = virus_distributions(self.data_registry)[self.virus_type]
+            infected_population: models.InfectedPopulation = self.infected_population(virus)
             short_range = defaultdict(list)
             if self.short_range_option == "short_range_yes":
                 sr_expiration_distributions = short_range_expiration_distributions(self.data_registry)
@@ -302,7 +302,7 @@ class VirusFormData(FormData):
                         infected_populations=(infected_population,),
                         evaporation_factor=0.3,
                     ),
-                    exposed=exposed_population,# TODO: add name
+                    exposed=exposed_population,
                     geographical_data=geographical_data,
                     exposed_to_short_range=self.short_range_occupants,
                     short_range=(short_range_tuple,),
@@ -310,41 +310,54 @@ class VirusFormData(FormData):
             ).build_model(sample_size)
         
         else:
-            exposure_model_set = []
-            for dynamic_group in self.occupancy["groups"]:
-                short_range = defaultdict(list)
-                if self.short_range_option == "short_range_yes":
-                    sr_expiration_distributions = short_range_expiration_distributions(self.data_registry)
-                    for key, group in self.short_range_interactions.items():
-                        for interaction in group:
-                            expiration = sr_expiration_distributions[interaction['expiration']]
-                            presence = self.short_range_interval(interaction)
-                            distances = short_range_distances(self.data_registry)
-                            short_range[key].append(mc.ShortRangeModel(
-                                data_registry=self.data_registry,
-                                activity=infected_population.activity, # TODO: allow specification of SR activity, as implemented in the backend (see doc)
-                                expiration=expiration,
-                                presence=presence,
-                                distance=distances,
-                            ))
+            geographical_data: models.Cases = mc.Cases(
+                geographic_population=self.occupancy['geographic_population'],
+                geographic_cases=self.occupancy['geographic_cases'],
+                ascertainment_bias=CONFIDENCE_LEVEL_OPTIONS[self.occupancy['ascertainment_bias']],
+            )
+            virus = virus_distributions(self.data_registry)[self.occupancy['virus_type']].build_model(sample_size)
+            infected_populations = tuple([self.infected_population(virus, dynamic_group) for dynamic_group in self.occupancy["groups"]])
+            exposed_populations = tuple([self.exposed_population(dynamic_group) for dynamic_group in self.occupancy["groups"]])
 
-                exposed_population = self.exposed_population(dynamic_group)
-                sr_models: typing.Tuple[models.ShortRangeModel, ...] = tuple(short_range[exposure_group])
-                exposure_model = mc.ExposureModel(
+            if self.short_range_option == "short_range_yes":
+                raise ValueError("Triggering of short-range interactions with dynamic occupancy not yet implemented.")
+                ## Legacy for reference (TODO: update)
+                short_range = defaultdict(list)
+                sr_expiration_distributions = short_range_expiration_distributions(self.data_registry)
+                for key, group in self.short_range_interactions.items():
+                    for interaction in group:
+                        expiration = sr_expiration_distributions[interaction['expiration']]
+                        presence = self.short_range_interval(interaction)
+                        distances = short_range_distances(self.data_registry)
+                        short_range[key].append(mc.ShortRangeModel(
+                            data_registry=self.data_registry,
+                            activity=infected_population.activity, # TODO: allow specification of SR activity, as implemented in the backend (see doc)
+                            expiration=expiration,
+                            presence=presence,
+                            distance=distances,
+                        ))
+                sr_models: typing.Tuple[models.ShortRangeModel, ...] = tuple(short_range[exposed_population])
+            else:
+                sr_models = ((),)*len(infected_populations)
+
+            conc_model = mc.ConcentrationModel(
+                data_registry=self.data_registry,
+                room=room,
+                ventilation=ventilation,
+                infected_populations=infected_populations,
+                evaporation_factor=0.3,
+            )
+
+            exposure_model_set = tuple([
+                mc.ExposureModel(
                     data_registry=self.data_registry,
-                    concentration_model=mc.ConcentrationModel(
-                        data_registry=self.data_registry,
-                        room=room,
-                        ventilation=ventilation,
-                        infected_populations=(infected_population,),
-                        evaporation_factor=0.3,
-                    ),
+                    concentration_model=conc_model,
                     exposed=exposed_population,
                     geographical_data=geographical_data,
                     exposed_to_short_range=self.short_range_occupants,
-                    short_range=(sr_models,),
-                )
-                exposure_model_set.append(exposure_model)
+                    short_range=sr_models, 
+                ) for exposed_population in exposed_populations
+            ])
 
             return mc.ExposureModelGroup(
                 data_registry=self.data_registry,
@@ -358,8 +371,8 @@ class VirusFormData(FormData):
         """
         sample_size = sample_size or self.data_registry.monte_carlo['sample_size']
 
-        if (self.activity_type == 'precise'):
-            activity_defn, _ = self.generate_precise_activity_expiration()
+        if (self.activity_type == 'custom'):
+            activity_defn, _ = self.generate_custom_activity_expiration()
         else:
             activity_defn = self.data_registry.population_scenario_activity[
                 self.activity_type]['activity']
@@ -507,61 +520,91 @@ class VirusFormData(FormData):
             mask = models.Mask.types['No mask']
         return mask
 
-    def generate_precise_activity_expiration(self) -> typing.Tuple[typing.Any, ...]:
-        # It means the precise activity is not defined by a specific input.
-        if not self.precise_activity:
-            return ()
-        respiratory_dict = {}
-        for respiratory_activity in self.precise_activity['respiratory_activity']:
-            respiratory_dict[respiratory_activity['type']
-                             ] = respiratory_activity['percentage']
+    def generate_custom_activity_expiration(self, dynamic_group: dict = None) -> typing.Tuple[typing.Any, ...]:
+        # It means the custom activity is not defined by a specific input.
+        if not self.occupancy and not dynamic_group:
+            respiratory_dict = {}
+            for respiratory_activity in self.custom_activity['respiratory_activity']:
+                respiratory_dict[respiratory_activity['type']] = respiratory_activity['percentage']
+            return (self.custom_activity['physical_activity'], respiratory_dict)
+        else:
+            respiratory_dict = {}
+            for respiratory_activity in dynamic_group['custom_activity']['respiratory_activity']:
+                respiratory_dict[respiratory_activity['type']] = respiratory_activity['percentage']
+            return (dynamic_group['custom_activity']['physical_activity'], respiratory_dict)
 
-        return (self.precise_activity['physical_activity'], respiratory_dict)
-
-    def infected_population(self) -> mc.InfectedPopulation:
+    def infected_population(self, virus, dynamic_group: dict = None) -> mc.InfectedPopulation:
         """
         Generates an InfectedPopulation class, for both static and
         dynamic occupancy.
         """
-        # Initializes the virus
-        virus = virus_distributions(self.data_registry)[self.virus_type]
-
-        # Occupancy
-        if not self.occupancy:
+        if not dynamic_group and not self.occupancy:
             # Legacy usage - occupancy input is not defined (default empty dict)
             infected_occupancy: typing.Union[int, models.IntPiecewiseConstant] = self.infected_people
             infected_presence = self.infected_present_interval()
+
+            # Activity and expiration
+            activity_defn = self.data_registry.population_scenario_activity[
+                self.activity_type]['activity']
+            expiration_defn = self.data_registry.population_scenario_activity[
+                self.activity_type]['expiration']
+            if (self.activity_type == 'smallmeeting'):
+                # Conversation of N people is approximately 1/N% of the time speaking.
+                total_people: int = self.total_people # type: ignore
+                expiration_defn = {'Speaking': 1, 'Breathing': total_people - 1}
+            elif (self.activity_type == 'custom'):
+                activity_defn, expiration_defn = self.generate_custom_activity_expiration()
+
+            activity = activity_distributions(self.data_registry)[activity_defn]
+            expiration = build_expiration(self.data_registry, expiration_defn)
+
+            return mc.InfectedPopulation(
+                data_registry=self.data_registry,
+                number=infected_occupancy,
+                presence=infected_presence,
+                virus=virus,
+                mask=self.mask(),
+                activity=activity,
+                expiration=expiration,
+                # Vaccination status does not affect the infected population (for the time being)
+                host_immunity=0.,
+            )
         else:
-            infected_occupancy = self.generate_infected_occupancy(self.occupancy)
+            # Occupancy
+            infected_occupancy = self.generate_infected_occupancy(dynamic_group)
             infected_presence = None
+            activity_type = dynamic_group['activity_type']
 
-        # Activity and expiration
-        activity_defn = self.data_registry.population_scenario_activity[
-            self.activity_type]['activity']
-        expiration_defn = self.data_registry.population_scenario_activity[
-            self.activity_type]['expiration']
-        if (self.activity_type == 'smallmeeting'):
-            # Conversation of N people is approximately 1/N% of the time speaking.
-            total_people: int = self.total_people if not self.occupancy else max(infected_occupancy.values) # type: ignore
-            expiration_defn = {'Speaking': 1, 'Breathing': total_people - 1}
-        elif (self.activity_type == 'precise'):
-            activity_defn, expiration_defn = self.generate_precise_activity_expiration()
+            # Activity and expiration
+            activity_defn = self.data_registry.population_scenario_activity[activity_type]['activity']
+            expiration_defn = self.data_registry.population_scenario_activity[activity_type]['expiration']
+            if (activity_type == 'smallmeeting'):
+                # Conversation of N people is approximately 1/N% of the time speaking.
+                total_people: int = max(infected_occupancy.values) # type: ignore
+                expiration_defn = {'Speaking': 1, 'Breathing': total_people - 1}
+            elif (activity_type == 'custom'):
+                activity_defn, expiration_defn = self.generate_custom_activity_expiration(dynamic_group)
 
-        activity = activity_distributions(self.data_registry)[activity_defn]
-        expiration = build_expiration(self.data_registry, expiration_defn)
+            activity = activity_distributions(self.data_registry)[activity_defn]
+            expiration = build_expiration(self.data_registry, expiration_defn)
 
-        infected = mc.InfectedPopulation(
-            data_registry=self.data_registry,
-            number=infected_occupancy,
-            presence=infected_presence,
-            virus=virus,
-            mask=self.mask(),
-            activity=activity,
-            expiration=expiration,
-            # Vaccination status does not affect the infected population (for the time being)
-            host_immunity=0.,
-        )
-        return infected
+            # Mask
+            if dynamic_group['mask_wearing_option'] == 'mask_on':
+                mask = mask_distributions(self.data_registry)[dynamic_group['mask_type']]
+            else:
+                mask = models.Mask.types['No mask']
+
+            return mc.InfectedPopulation(
+                data_registry=self.data_registry,
+                number=infected_occupancy,
+                presence=infected_presence,
+                virus=virus,
+                mask=mask,
+                activity=activity,
+                expiration=expiration,
+                # Vaccination status does not affect the infected population (for the time being)
+                host_immunity=0.,
+            )
 
     def exposed_population(self, dynamic_group: dict = None) -> mc.Population:
         """
@@ -577,8 +620,8 @@ class VirusFormData(FormData):
             exposed_presence = self.exposed_present_interval()
 
             # Activity
-            activity_defn = (dynamic_group['precise_activity']['physical_activity']
-                                if dynamic_group['activity_type'] == 'precise'
+            activity_defn = (dynamic_group['custom_activity']['physical_activity']
+                                if dynamic_group['activity_type'] == 'custom'
                                 else str(self.data_registry.population_scenario_activity[dynamic_group['activity_type']]['activity']))
             activity = activity_distributions(self.data_registry)[activity_defn]
     
@@ -607,8 +650,8 @@ class VirusFormData(FormData):
             exposed_presence = self.generate_exposed_presence(dynamic_group['presence'])
 
             # Activity
-            activity_defn = (self.precise_activity['physical_activity']
-                            if self.activity_type == 'precise'
+            activity_defn = (self.custom_activity['physical_activity']
+                            if self.activity_type == 'custom'
                             else str(self.data_registry.population_scenario_activity[self.activity_type]['activity']))
             activity = activity_distributions(self.data_registry)[activity_defn]
 
@@ -717,10 +760,9 @@ def baseline_raw_form_data() -> typing.Dict[str, typing.Union[str, float]]:
                     'vaccine_type': 'Ad26.COV2.S_(Janssen)',
                     'vaccine_booster_option': '0', # TODO: binary, redundant?
                     'vaccine_booster_type': 'AZD1222_(AstraZeneca)',
-                    'activity_type': 'precise',
-                    'precise_activity': {
+                    'activity_type': 'custom',
+                    'custom_activity': {
                         'physical_activity': "Seated",
-                        'physical_activity': '',
                         'respiratory_activity': [
                             {'type': "Speaking", 'percentage': 1/2},
                             {'type': "Breathing",'percentage': 1/4},
@@ -743,35 +785,11 @@ def baseline_raw_form_data() -> typing.Dict[str, typing.Union[str, float]]:
                     'vaccine_booster_option': '0', # TODO: binary, redundant?
                     'vaccine_booster_type': 'AZD1222_(AstraZeneca)',
                     'activity_type': 'office',
-                    'precise_activity': '{}',
+                    'custom_activity': '{}',
                 },
             ]
         }),
-        'short_range_interactions': json.dumps([
-            {
-                'exposed_id': 'group_1',
-                'n_exposed': 1,
-                'infected_id': 'group_2',
-                'activity_type': 'office',
-                'precise_activity': '{}',
-                'distance': '',
-                'duration': [
-                    {'start_time': '08:00', 'finish_time': '08:15'},
-                ],
-            },
-            {
-                'exposed_id': 'group_1',
-                'n_exposed': 2,
-                'infected_id': 'group_2',
-                'activity_type': 'office',
-                'precise_activity': '{}',
-                'distance': '',
-                'duration': [
-                    {'start_time': '09:00', 'finish_time': '09:15'},
-                    {'start_time': '11:00', 'finish_time': '12:00'},
-                ],
-            },
-        ]),
+        'short_range_interactions': '[]',
         'opening_distance': '0.2',
         'room_heating_option': '0',
         'room_number': '123',
@@ -793,110 +811,6 @@ def baseline_raw_form_data() -> typing.Dict[str, typing.Union[str, float]]:
         'windows_duration': '10',
         'windows_frequency': '60',
         'windows_number': '1',
-    }
-
-def baseline_raw_form_data_dynamic_occupancy() -> typing.Dict[str, typing.Union[str, float]]:
-    # Note: This isn't a special "baseline". It can be updated as required.
-    return {
-        'simulation_name': 'Test',
-        'calculator_version': calculator_version,
-        'location_name': 'Geneva',
-        'location_latitude': 46.20833,
-        'location_longitude': 6.14275,
-        'room_number': '123', # TODO: redundant?
-        'volume_type': 'room_volume_explicit', # TODO: binary, redundant?
-        'room_volume': '75',
-        'ceiling_height': '',
-        'floor_area': '',
-        'event_month': 'January',
-        'inside_temp': '293.',
-        'room_heating_option': '0',
-        'humidity': '0.5',
-        'ventilation_type': 'natural_ventilation',
-        'opening_distance': '0.2',
-        'window_height': '2',
-        'window_opening_regime': 'windows_open_permanently',
-        'window_type': 'window_sliding',
-        'window_width': '2',
-        'windows_duration': '10',
-        'windows_frequency': '60',
-        'windows_number': '1', # TODO: allow different sizes of windows in dict?
-        'mechanical_ventilation_type': '',
-        'air_changes': '',
-        'air_supply': '',
-        'hepa_amount': '250',
-        'hepa_option': '0', # TODO: binary, redundant?
-        'occupancy': str({
-            'virus_type': 'SARS_CoV_2', # All infected are infected by the same virus variant
-            'geographic_cases': 0,
-            'geographic_population': 0,
-            'ascertainment_bias': 'confidence_low',
-            'groups': [
-                {
-                    'identifier': "group_1",
-                    'total_people': 5,
-                    'infected': 2,
-                    'presence': [
-                        {'start_time': '09:00', 'finish_time': '12:00'},
-                        {'start_time': '13:00', 'finish_time': '17:00'},
-                    ],
-                    'mask_type': 'Type I', # TODO: rename as mask_option (can also be 'No mask')
-                    'mask_wearing_option': 'mask_off', # TODO: redundant
-                    'vaccine_option': '0', # TODO: binary, redundant?
-                    'vaccine_type': 'Ad26.COV2.S_(Janssen)',
-                    'vaccine_booster_option': '0', # TODO: binary, redundant?
-                    'vaccine_booster_type': 'AZD1222_(AstraZeneca)',
-                    'activity_type': 'office',
-                    'precise_activity': '{}',
-                },
-                {
-                    'identifier': "group_2",
-                    'total_people': 5,
-                    'infected': 2,
-                    'presence': [
-                        {'start_time': '09:00', 'finish_time': '12:00'},
-                        {'start_time': '13:00', 'finish_time': '17:00'},
-                    ],
-                    'mask_type': 'Type I', # TODO: rename as mask_option (can also be 'No mask')
-                    'mask_wearing_option': 'mask_on', # TODO: redundant
-                    'vaccine_option': '0', # TODO: binary, redundant?
-                    'vaccine_type': 'Ad26.COV2.S_(Janssen)',
-                    'vaccine_booster_option': '0', # TODO: binary, redundant?
-                    'vaccine_booster_type': 'AZD1222_(AstraZeneca)',
-                    'activity_type': 'office',
-                    'precise_activity': '{}',
-                },
-            ]
-        }),
-        'short_range_interactions': str([
-            {
-                'exposed_id': 'group_1',
-                'n_exposed': 1,
-                'infected_id': 'group_2',
-                'activity_type': 'office',
-                'precise_activity': '{}',
-                'distance': '',
-                'duration': [
-                    {'start_time': '08:00', 'finish_time': '08:15'},
-                ],
-            },
-            {
-                'exposed_id': 'group_1',
-                'n_exposed': 2,
-                'infected_id': 'group_2',
-                'activity_type': 'office',
-                'precise_activity': '{}',
-                'distance': '',
-                'duration': [
-                    {'start_time': '09:00', 'finish_time': '09:15'},
-                    {'start_time': '11:00', 'finish_time': '12:00'},
-                ],
-            },
-        ]),
-        'report_options': {
-            'conditional_probability_viral_loads': '0', # show infection probability conditional on viral load distribution
-            'short_range_option': 'short_range_no', #TODO: binary?
-        }
     }
 
 def reduced_baseline_raw_form_data_dynamic_occupancy() -> typing.Dict[str, typing.Union[str, float]]:
@@ -952,7 +866,7 @@ def reduced_baseline_raw_form_data_dynamic_occupancy() -> typing.Dict[str, typin
                     'vaccine_type': 'Ad26.COV2.S_(Janssen)',
                     'vaccine_booster_type': 'AZD1222_(AstraZeneca)',
                     'activity_type': 'office',
-                    'precise_activity': '{}',
+                    'custom_activity': '{}',
                 },
                 {
                     'identifier': 'group_2',
@@ -960,23 +874,31 @@ def reduced_baseline_raw_form_data_dynamic_occupancy() -> typing.Dict[str, typin
                 },
             ]
         },
-        'short_range_interactions': [
+        'short_range_interactions': json.dumps([
+            {
+                'exposed_id': 'group_1',
+                'n_exposed': 1,
+                'infected_id': 'group_2',
+                'activity_type': 'office',
+                'custom_activity': '{}',
+                'distance': '',
+                'duration': [
+                    {'start_time': '08:00', 'finish_time': '08:15'},
+                ],
+            },
             {
                 'exposed_id': 'group_1',
                 'n_exposed': 2,
                 'infected_id': 'group_2',
-                'activity_type': 'office', # assumed equal for infected and exposed
-                'precise_activity': '{}',
+                'activity_type': 'office',
+                'custom_activity': '{}',
                 'distance': '',
                 'duration': [
                     {'start_time': '09:00', 'finish_time': '09:15'},
                     {'start_time': '11:00', 'finish_time': '12:00'},
                 ],
             },
-            {
-                'exposed_id': ...
-            },
-        ],
+        ]),
         'report_options': {
             'conditional_probability_viral_loads': '0', # show infection probability conditional on viral load distribution
             'short_range_option': '0', 

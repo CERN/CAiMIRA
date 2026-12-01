@@ -513,7 +513,7 @@
     <div class="col-sm-6">
       <select id="activity_type" name="activity_type" class="form-control">
         {% for activity_type_key, activity_type_value in data_registry.population_scenario_activity.items() %}
-          {% if activity_type_key not in ["precise", "household-day", "household-night", "primary-school", 
+          {% if activity_type_key not in ["custom", "household-day", "household-night", "primary-school", 
                                           "secondary-school", "university", "restaurant"] %}
               <option value="{{ activity_type_key }}">{{ activity_type_value['placeholder'] }}</option>
           {% endif %}
@@ -522,7 +522,7 @@
     </div>
     </div>
     
-    <input type="text" class="form-control d-none" name="precise_activity" value='{}'>
+    <input type="text" class="form-control d-none" name="custom_activity" value='{}'>
 
     <div style=" margin-right:2rem;">
       <div class="boxMargin pb-0">

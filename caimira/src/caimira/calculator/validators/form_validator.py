@@ -695,22 +695,22 @@ class FormData:
 
             return models.SpecificInterval(tuple(exposed_intervals))
     
-    def generate_infected_occupancy(self, occupancy: typing.Dict) -> models.IntPiecewiseConstant:
+    def generate_infected_occupancy(self, dynamic_group: dict = None) -> models.IntPiecewiseConstant:
         """
         Creates a model to represent infected occupancy over time.
+        TODO: Simplify logic now that all groups have constant number of infected when present.
         """
         transition_times = set()
         infected_intervals = []
 
         # Extract presence data
-        for group in occupancy['groups']:
-            infected = group["infected"]
-            for period in group["presence"]:
-                start_time = time_string_to_minutes(period['start_time']) / 60
-                finish_time = time_string_to_minutes(period['finish_time']) / 60
-                transition_times.add(start_time) # unique time points
-                transition_times.add(finish_time) # unique time points
-                infected_intervals.append((start_time, finish_time, infected))
+        infected = dynamic_group["infected"]
+        for period in dynamic_group["presence"]:
+            start_time = time_string_to_minutes(period['start_time']) / 60
+            finish_time = time_string_to_minutes(period['finish_time']) / 60
+            transition_times.add(start_time) # unique time points
+            transition_times.add(finish_time) # unique time points
+            infected_intervals.append((start_time, finish_time, infected))
         
         # Sort transition times
         sorted_transition_times = list(sorted(transition_times))

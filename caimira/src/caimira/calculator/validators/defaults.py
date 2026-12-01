@@ -49,7 +49,7 @@ DEFAULTS = {
     'mechanical_ventilation_type': 'not-applicable',
     'occupancy': '{}',
     'opening_distance': 0.,
-    'precise_activity': '{}',
+    'custom_activity': '{}',
     'room_heating_option': False,
     'room_number': NO_DEFAULT,
     'room_volume': 0.,
