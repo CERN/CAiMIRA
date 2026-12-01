@@ -37,7 +37,6 @@ import typing
 
 import numpy as np
 from scipy.interpolate import interp1d
-import scipy.integrate as integrate
 import scipy.stats as sct
 from scipy.optimize import minimize
 from numpy.typing import NDArray
@@ -54,7 +53,6 @@ else:
 from .utils import method_cache
 
 from .dataclass_utils import replace, nested_replace
-
 
 oneoverln2 = 1 / np.log(2)
 # Define types for items supporting vectorization. In the future this may be replaced
@@ -1908,48 +1906,24 @@ class ExposureModel:
                     concentration -= np.mean(1/interaction.dilution_factor()) * _long_range_concentration
         return concentration
 
-    def min_background_exposure(
-            self, 
-            time1: float, 
-            time2: float, 
-            dmin: float = 0, 
-            dmax: float = 20, # TODO: set reasonable value
-        ):
+    def min_background_exposure(self, time1: float, time2: float) -> _VectorizedFloat:
         """
         Assuming the partible diameter distribution of min_background_concentration is uniform between dmin and dmax,
         i.e. the min_background_concentration is constant between dmin and dmax and otherwise zero.
 
         min_background_concentration should be a _VectorizedFloat of Monte Carlo samples from the uniform distribution.
         """
-        # Assuming the concentration of all particle sizes in the min_background_concentration are the same between dmin and dmax
+        dmin=self.data_registry.expiration_particle['particle_size_range']['long_range']['minimum_diameter'] # type: ignore
+        dmax=self.data_registry.expiration_particle['particle_size_range']['long_range']['maximum_diameter'] # type: ignore
+
         uniform_diameters=None # TODO: sample partible diameters from a uniform distribution between dmin and dmax
+
         # TODO: connect background_particle to min_background_concentration (should not be initialized separately)
-        background_particle = Particle(diameter=uniform_diameters) # Particle distribution for min_background_concentration undefined
+        background_particle = Particle(diameter=uniform_diameters)
         min_background_concentration: _VectorizedFloat = self.concentration_model.min_background_concentration()
         
-        fdep = background_particle.fraction_deposited(self.evaporation_factor) # = 0.6 if diameter=None
+        fdep = background_particle.fraction_deposited(self.evaporation_factor) # = 0.6 since diameter=None. Will change when MC sampling uniform_diameters
         diameter_integral = (dmax-dmin)*np.mean(min_background_concentration*fdep)
-        return (
-            (time2-time1)*diameter_integral
-            * self.exposed.activity.inhalation_rate 
-            * (1 - self.exposed.mask.inhale_efficiency())
-        )
-
-    def min_background_exposure(
-            self, 
-            time1: float, 
-            time2: float, 
-            dmin: float = 0, 
-            dmax: float = 20, # TODO: set reasonable value
-        ):
-        """
-        Numerical integration.
-        min_background_concentration is a diameter-dependent function between dmin and dmax.
-        """
-        fdep = lambda diameter: Particle(diameter).fraction_deposited(self.evaporation_factor)
-        deposited_exposure = lambda diameter: fdep(diameter) \
-            *self.concentration_model.min_background_concentration(diameter) # TODO: implement as diameter-dependent function
-        diameter_integral = integrate.quad(deposited_exposure, dmin, dmax)
         return (
             (time2-time1)*diameter_integral
             * self.exposed.activity.inhalation_rate 

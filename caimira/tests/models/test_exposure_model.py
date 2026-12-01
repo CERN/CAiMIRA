@@ -24,7 +24,11 @@ class KnownNormedconcentration(models.ConcentrationModel):
     normed_concentration_function: typing.Callable = lambda x: 0
     normed_concentration_limit_function: typing.Callable = normed_concentration_function
     n_samples: int = 2 # Same for all random variables. Equals 2 for most tests here.
+    _min_background_concentration: models._VectorizedFloat = 0
 
+    def min_background_concentration(self):
+        return self._min_background_concentration
+    
     def removal_rate(self, time: float) -> models._PopulationMatrix:
         # Very large decay constant -> same as constant concentration
         return (np.ones(self.n_samples)*1.e50).reshape(1,-1)
@@ -32,6 +36,8 @@ class KnownNormedconcentration(models.ConcentrationModel):
     def _normed_concentration_addition_limit_by_population(self, time: float) -> models._PopulationMatrix:
         val = (self.normed_concentration_limit_function(time) * self.infected_populations[0].number
                - self.min_background_concentration()/self.normalization_factor())
+        if np.any(val < 0):
+            raise ValueError("The concentration limit cannot be smaller than the minimum background concentration.")
         return (np.ones(self.n_samples)*val).reshape(1,-1)
 
     def state_change_times(self):
@@ -43,6 +49,8 @@ class KnownNormedconcentration(models.ConcentrationModel):
     def _normed_concentration_addition_by_population(self, time: float) -> models._PopulationMatrix:  # noqa
         val = (self.normed_concentration_function(time) * self.infected_populations[0].number
                - self.min_background_concentration()/self.normalization_factor())
+        if np.any(val < 0):
+            raise ValueError("The concentration limit cannot be smaller than the minimum background concentration.")
         return (np.ones(self.n_samples)*val).reshape(1,-1)
 
 halftime = models.PeriodicInterval(120, 60)
@@ -64,7 +72,7 @@ populations = [
     ),
 ]
 
-def known_concentrations(func, func_lim=None, data_registry=DataRegistry()):
+def known_concentrations(func, func_lim=None, data_registry=DataRegistry(), _min_background_concentration=0):
     dummy_room = models.Room(50, 0.5)
     dummy_ventilation = models._VentilationBase()
     dummy_infected_population = models.InfectedPopulation(
@@ -92,7 +100,40 @@ def known_concentrations(func, func_lim=None, data_registry=DataRegistry()):
             evaporation_factor=0.3, 
             normed_concentration_function=normed_func, 
             normed_concentration_limit_function=normed_func_lim,
+            _min_background_concentration=_min_background_concentration,
         )
+
+@pytest.mark.parametrize(
+    "start, stop, min_concentration", [
+        [0, 24, 0],
+        [10, 12, 100],
+        [0, 2, np.asarray([0, 100])],
+    ]
+)
+def test_min_background_exposure(data_registry, cases_model, start, stop, min_concentration):
+    exposed = models.Population(
+        number=10, presence=halftime, activity=models.Activity.types['Standing'],
+        mask=models.Mask.types['No mask'], host_immunity=0.,
+    )
+    cm = known_concentrations(lambda t: min_concentration, _min_background_concentration=min_concentration)
+
+    dmin=data_registry.expiration_particle['particle_size_range']['long_range']['minimum_diameter']
+    dmax=data_registry.expiration_particle['particle_size_range']['long_range']['maximum_diameter']
+    
+    fdep = 0.6 # average across all diameter samples, will change if we start Monte Carlo sampling the diameters
+    expected_min_exposure = (stop-start)*exposed.activity.inhalation_rate*(dmax-dmin)*np.mean(fdep*min_concentration)
+    model = ExposureModel(data_registry, cm, ((),), exposed, cases_model)
+    assert cm.concentration(start) == np.mean(min_concentration)
+
+    np.testing.assert_almost_equal(
+        model.min_background_exposure(start,stop), expected_min_exposure, decimal=10
+    )
+    np.testing.assert_almost_equal(
+        model.long_range_deposited_exposure_between_bounds(start,stop), expected_min_exposure, decimal=10
+    )
+    np.testing.assert_almost_equal(
+        model.deposited_exposure_between_bounds(start,stop), expected_min_exposure, decimal=10
+    )
 
 
 @pytest.mark.parametrize(
