@@ -2148,7 +2148,7 @@ class ExposureModelGroup:
         if any(len(exposure_model.concentration_model.infected_populations) != n_infected_populations for exposure_model in self.exposure_models[1:]):
                 raise ValueError("All ExposureModels must have the same number of infected populations.")
         for i in range(n_infected_populations):
-            first_infected = self.exposure_models[0].concentration_model.infected_populations[0]
+            first_infected = self.exposure_models[0].concentration_model.infected_populations[i]
             for model in self.exposure_models[1:]:
                 # Check that the number of infected people and their presence is the same
                 if (model.concentration_model.infected_populations[i].number != first_infected.number or
