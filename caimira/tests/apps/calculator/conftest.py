@@ -8,8 +8,8 @@ def baseline_form_data():
     return virus_validator.baseline_raw_form_data()
 
 @pytest.fixture
-def baseline_form_data_dynamic_occupancy():
-    return virus_validator.baseline_raw_form_data_dynamic_occupancy()
+def baseline_occupancy_data():
+    return virus_validator.baseline_raw_occupancy_data()
 
 
 @pytest.fixture
