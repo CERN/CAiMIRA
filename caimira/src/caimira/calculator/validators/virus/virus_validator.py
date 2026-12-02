@@ -53,7 +53,7 @@ class VirusFormData(FormData):
     room_heating_option: bool
     room_number: str
     sensor_in_use: str
-    short_range_interactions: list
+    short_range_interactions: dict
     short_range_occupants: int
     short_range_option: str
     simulation_name: str
@@ -612,7 +612,6 @@ class VirusFormData(FormData):
         dynamic occupancy. The number of people is constant for a
         single group of exposed population, except when breaks are defined.
         """
-        # Occupancy
         if not dynamic_group and not self.occupancy:
             # The number of exposed occupants is the total number of occupants
             # minus the number of infected occupants.
@@ -620,9 +619,9 @@ class VirusFormData(FormData):
             exposed_presence = self.exposed_present_interval()
 
             # Activity
-            activity_defn = (dynamic_group['custom_activity']['physical_activity']
-                                if dynamic_group['activity_type'] == 'custom'
-                                else str(self.data_registry.population_scenario_activity[dynamic_group['activity_type']]['activity']))
+            activity_defn = (self.custom_activity['physical_activity']
+                            if self.activity_type == 'custom'
+                            else str(self.data_registry.population_scenario_activity[self.activity_type]['activity']))
             activity = activity_distributions(self.data_registry)[activity_defn]
     
             # Vaccination
@@ -650,9 +649,9 @@ class VirusFormData(FormData):
             exposed_presence = self.generate_exposed_presence(dynamic_group['presence'])
 
             # Activity
-            activity_defn = (self.custom_activity['physical_activity']
-                            if self.activity_type == 'custom'
-                            else str(self.data_registry.population_scenario_activity[self.activity_type]['activity']))
+            activity_defn = (dynamic_group['custom_activity']['physical_activity']
+                                if dynamic_group['activity_type'] == 'custom'
+                                else str(self.data_registry.population_scenario_activity[dynamic_group['activity_type']]['activity']))
             activity = activity_distributions(self.data_registry)[activity_defn]
 
             # Vaccination
@@ -741,12 +740,12 @@ def baseline_raw_form_data() -> typing.Dict[str, typing.Union[str, float]]:
         'mask_wearing_option': 'mask_off',
         'mechanical_ventilation_type': '',
         'occupancy': '{}',
-        'short_range_interactions': '{}',
         'opening_distance': '0.2',
         'room_heating_option': '0',
         'room_number': '123',
         'room_volume': '75',
         'short_range_option': 'short_range_no',
+        'short_range_interactions': '{}',
         'simulation_name': 'Test',
         'total_people': '10',
         'vaccine_booster_option': '0',
@@ -764,6 +763,7 @@ def baseline_raw_form_data() -> typing.Dict[str, typing.Union[str, float]]:
         'windows_frequency': '60',
         'windows_number': '1',
     }
+
 
 def baseline_raw_occupancy_data() -> typing.Dict[str, typing.Union[str, float]]:
     # Note: This isn't a special "baseline". It can be updated as required.
