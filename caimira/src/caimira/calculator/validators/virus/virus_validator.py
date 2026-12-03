@@ -322,21 +322,21 @@ class VirusFormData(FormData):
             if self.short_range_option == "short_range_yes":
                 raise ValueError("Triggering of short-range interactions with dynamic occupancy not yet implemented.")
                 ## Legacy for reference (TODO: update)
-                short_range = defaultdict(list)
-                sr_expiration_distributions = short_range_expiration_distributions(self.data_registry)
-                for key, group in self.short_range_interactions.items():
-                    for interaction in group:
-                        expiration = sr_expiration_distributions[interaction['expiration']]
-                        presence = self.short_range_interval(interaction)
-                        distances = short_range_distances(self.data_registry)
-                        short_range[key].append(mc.ShortRangeModel(
-                            data_registry=self.data_registry,
-                            activity=infected_population.activity, # TODO: allow specification of SR activity, as implemented in the backend (see doc)
-                            expiration=expiration,
-                            presence=presence,
-                            distance=distances,
-                        ))
-                sr_models: typing.Tuple[models.ShortRangeModel, ...] = tuple(short_range[exposed_population])
+                # short_range = defaultdict(list)
+                # sr_expiration_distributions = short_range_expiration_distributions(self.data_registry)
+                # for key, group in self.short_range_interactions.items():
+                #     for interaction in group:
+                #         expiration = sr_expiration_distributions[interaction['expiration']]
+                #         presence = self.short_range_interval(interaction)
+                #         distances = short_range_distances(self.data_registry)
+                #         short_range[key].append(mc.ShortRangeModel(
+                #             data_registry=self.data_registry,
+                #             activity=infected_population.activity, # TODO: allow specification of SR activity, as implemented in the backend (see doc)
+                #             expiration=expiration,
+                #             presence=presence,
+                #             distance=distances,
+                #         ))
+                # sr_models: typing.Tuple[models.ShortRangeModel, ...] = tuple(short_range[exposed_population])
             else:
                 sr_models = ((),)*len(infected_populations)
 
