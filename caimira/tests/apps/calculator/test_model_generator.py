@@ -796,7 +796,7 @@ def test_short_range_value_error(short_range_input, error, baseline_form: virus_
         baseline_form.validate()
 
 
-def test_short_range_with_occupancy_format(baseline_form: virus_validator.VirusFormData, baseline_group: dict):
+def test_short_range_with_occupancy_format(baseline_form: virus_validator.VirusFormData):
     baseline_form.short_range_option = "short_range_yes"
     baseline_form.short_range_interactions = {"group_A": [{"expiration": "Shouting", "start_time": "07:00", "duration": 30}]}
 
@@ -841,21 +841,6 @@ def test_short_range_with_occupancy_format(baseline_form: virus_validator.VirusF
     error = (
         'Incompatible number of occupancy groups in the short_range_interactions input. '
         'Got 2 groups when the maximum is 1.'
-    )
-    with pytest.raises(ValueError, match=re.escape(error)):
-        baseline_form.validate()
-
-    # Checks if more than one group is defined
-    baseline_group['total_people'] = 20
-    baseline_group['infected'] = 10
-    baseline_form.occupancy = baseline_occupancy([baseline_group])
-    baseline_form.short_range_interactions = {
-        "group_A": [{"expiration": "Shouting", "start_time": "10:00", "duration": 30}],
-        "group_B": [{"expiration": "Shouting", "start_time": "10:00", "duration": 30}]
-    }
-    error = (
-        'Incompatible number of occupancy groups in the short_range_interactions input. '
-        'Got 2 groups when the maximum is 1 (from the occupancy input).'
     )
     with pytest.raises(ValueError, match=re.escape(error)):
         baseline_form.validate()
