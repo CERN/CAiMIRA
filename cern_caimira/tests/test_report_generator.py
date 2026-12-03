@@ -137,11 +137,28 @@ def test_alternative_scenarios(baseline_form):
     assert "alternative_scenarios" in report_data.keys()
 
     baseline_form.occupancy = {
-        "group_A": {
-            "total_people": 10,
-            "infected": 5,
-            "presence": [{"start_time": "10:00", "finish_time": "11:00"}]
-        }
+        'virus_type': 'SARS_CoV_2', 
+        'cases': {
+            'geographic_cases': 0,
+            'geographic_population': 0,
+            'ascertainment_bias': 'confidence_low',
+        }, 
+        "groups": [
+            {
+                'identifier': "group_A",
+                'total_people': 10,
+                'infected': 5,
+                'presence': [{"start_time": "10:00", "finish_time": "11:00"}],
+                'mask_type': 'Type I',
+                'mask_wearing_option': 'mask_off', 
+                'vaccine_option': '1',
+                'vaccine_type': 'Ad26.COV2.S_(Janssen)',
+                'vaccine_booster_option': '1', 
+                'vaccine_booster_type': 'AZD1222_(AstraZeneca)',
+                'activity_type': 'office',
+                'custom_activity': {},
+            }
+        ],
     }
     report_data = generator.prepare_context("", baseline_form, partial(
         concurrent.futures.ThreadPoolExecutor, 1,

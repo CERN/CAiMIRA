@@ -601,26 +601,57 @@ def test_occupancy_TypeError(baseline_form: virus_validator.VirusFormData):
     with pytest.raises(TypeError, match=re.escape(error)):
         baseline_form.validate()
 
+@pytest.fixture
+def baseline_group():
+    return {
+        'identifier': "group_A",
+        'total_people': 5,
+        'infected': 2,
+        'presence': [
+            {'start_time': '09:00', 'finish_time': '12:00'},
+            {'start_time': '13:00', 'finish_time': '17:00'},
+        ],
+        'mask_type': '',
+        'mask_wearing_option': 'mask_off', 
+        'vaccine_option': '1',
+        'vaccine_type': 'Ad26.COV2.S_(Janssen)',
+        'vaccine_booster_option': '1', 
+        'vaccine_booster_type': 'AZD1222_(AstraZeneca)',
+        'activity_type': 'office',
+        'custom_activity': {},
+    }
+
+def baseline_occupancy(groups: list[dict]):
+    return {
+        'virus_type': 'SARS_CoV_2', 
+        'cases': {
+            'geographic_cases': 0,
+            'geographic_population': 0,
+            'ascertainment_bias': 'confidence_low',
+        }, 
+        "groups": groups,
+    }
+    
 
 @pytest.mark.parametrize(
     ["occupancy", "error"],
     [   
         [
-            {"tal_people": 10, "infected": 5, "presence": [{"start_time": "10:00", "finish_time": "11:00"}],},
-            'Missing "total_people" key in occupancy group "group_A". Got keys: tal_people, infected, presence.'
+            {'virus_tipe': 'SARS_CoV_2', 'cases': {}, 'groups': []},
+            'Missing "virus_type" key in occupancy. Got keys: virus_tipe, cases, groups.',
         ],
         [
-            {"total_people": 10, "infeted": 5, "presence": [{"start_time": "10:00", "finish_time": "11:00"}],},
-            'Missing "infected" key in occupancy group "group_A". Got keys: total_people, infeted, presence.'
+            {'virus_type': 'SARS_CoV_2', 'caes': {}, 'groups': []},
+            'Missing "cases" key in occupancy. Got keys: virus_type, caes, groups.',
         ],
         [
-            {"total_people": 10, "infected": 5, "pesence": [{"start_time": "10:00", "finish_time": "11:00"}],},
-            'Missing "presence" key in occupancy group "group_A". Got keys: total_people, infected, pesence.'
+            {'virus_type': 'SARS_CoV_2', 'cases': {}, 'group': []},
+            'Missing "groups" key in occupancy. Got keys: virus_type, cases, group.',
         ],
     ]
 )
 def test_occupancy_general_params_TypeError(occupancy, error, baseline_form: virus_validator.VirusFormData):
-    baseline_form.occupancy = {"group_A": occupancy}
+    baseline_form.occupancy = occupancy
     with pytest.raises(TypeError, match=re.escape(error)):
         baseline_form.validate()
 
@@ -635,14 +666,9 @@ def test_occupancy_general_params_TypeError(occupancy, error, baseline_form: vir
         [[{"start_time": "10:00", "ish_time": "11:00"}], 'Missing "finish_time" key in "presence" parameter of occupancy group "group_A". Got keys: start_time, ish_time.'],
     ]
 )
-def test_occupancy_presence_TypeError(occupancy_presence, error, baseline_form: virus_validator.VirusFormData):
-    baseline_form.occupancy = {
-        "group_A": {
-            "total_people": 10,
-            "infected": 5,
-            "presence": occupancy_presence,
-        }
-    }
+def test_occupancy_presence_TypeError(occupancy_presence, error, baseline_form: virus_validator.VirusFormData, baseline_group: dict):
+    baseline_group['presence'] = occupancy_presence
+    baseline_form.occupancy = baseline_occupancy([baseline_group])
     with pytest.raises(TypeError, match=re.escape(error)):
         baseline_form.validate()
 
@@ -654,14 +680,9 @@ def test_occupancy_presence_TypeError(occupancy_presence, error, baseline_form: 
         [[{"start_time": "10:00", "finish_time": "11"}], 'Invalid time format found in "presence" parameter of occupancy group "group_A". Expected HH:MM, got 11.'],
     ]
 )
-def test_occupancy_presence_ValueError(occupancy_presence, error, baseline_form: virus_validator.VirusFormData):
-    baseline_form.occupancy = {
-        "group_A": {
-            "total_people": 10,
-            "infected": 5,
-            "presence": occupancy_presence
-        }
-    }
+def test_occupancy_presence_ValueError(occupancy_presence, error, baseline_form: virus_validator.VirusFormData, baseline_group: dict):
+    baseline_group['presence'] = occupancy_presence
+    baseline_form.occupancy = baseline_occupancy([baseline_group])
     with pytest.raises(ValueError, match=re.escape(error)):
         baseline_form.validate()
 
@@ -675,14 +696,9 @@ def test_occupancy_presence_ValueError(occupancy_presence, error, baseline_form:
         [-1, 'The "total_people" input in occupancy group "group_A" should be a non-negative integer. Got -1.'],
     ]
 )
-def test_occupancy_total_people_ValueError(total_people, error, baseline_form: virus_validator.VirusFormData):
-    baseline_form.occupancy = {
-        "group_A": {
-            "total_people": total_people,
-            "infected": 10,
-            "presence": [{"start_time": "08:00", "finish_time": "18:00"},],
-        },
-    }
+def test_occupancy_total_people_ValueError(total_people, error, baseline_form: virus_validator.VirusFormData, baseline_group: dict):
+    baseline_group['total_people'] = total_people
+    baseline_form.occupancy = baseline_occupancy([baseline_group])
     with pytest.raises(ValueError, match=re.escape(error)):
         baseline_form.validate()
 
@@ -694,32 +710,23 @@ def test_occupancy_total_people_ValueError(total_people, error, baseline_form: v
         [9.8, 'The infected input in occupancy group "group_A" should be a non-negative integer. Got 9.8.'],
         [[10], 'The infected input in occupancy group "group_A" should be a non-negative integer. Got [10].'],
         [-1, 'The infected input in occupancy group "group_A" should be a non-negative integer. Got -1.'],
-        [30, 'The number of infected people (30) cannot be greater than the total people (20).']
+        [30, 'The number of infected people (30) cannot be greater than the total people (5).']
     ]
 )
-def test_occupancy_infected_ValueError(infected, error, baseline_form: virus_validator.VirusFormData):
-    baseline_form.occupancy = {
-        "group_A": {
-            "total_people": 20,
-            "infected": infected,
-            "presence": [{"start_time": "08:00", "finish_time": "18:00"},],
-        },
-    }
+def test_occupancy_infected_ValueError(infected, error, baseline_form: virus_validator.VirusFormData, baseline_group: dict):
+    baseline_group['infected'] = infected
+    baseline_form.occupancy = baseline_occupancy([baseline_group])
     with pytest.raises(ValueError, match=re.escape(error)):
         baseline_form.validate()
         
 
-def test_occupancy_presence_overlap(baseline_form: virus_validator.VirusFormData):
-    baseline_form.occupancy = {
-        "group_A": {
-            "total_people": 10,
-            "infected": 5,
-            "presence": [
-                {"start_time": "08:00", "finish_time": "17:00"},
-                {"start_time": "13:00", "finish_time": "14:00"},
-            ],
-        },
-    }
+def test_occupancy_presence_overlap(baseline_form: virus_validator.VirusFormData, baseline_group: dict):
+    presence = [
+        {"start_time": "08:00", "finish_time": "17:00"},
+        {"start_time": "13:00", "finish_time": "14:00"},
+    ]
+    baseline_group['presence'] = presence
+    baseline_form.occupancy = baseline_occupancy([baseline_group])
     error = (
         'Overlap detected: The entry '
         '{\'start_time\': \'13:00\', \'finish_time\': \'14:00\'}'
@@ -746,24 +753,12 @@ def test_short_range_TypeError(short_range_input, error, baseline_form: virus_va
         baseline_form.validate()
 
 
-def test_short_range_exposure_group(baseline_form: virus_validator.VirusFormData):
-    baseline_form.occupancy = {
-        "group_A": {
-            "total_people": 20,
-            "infected": 10,
-            "presence": [
-                {"start_time": "10:00", "finish_time": "12:00"},
-                {"start_time": "13:00", "finish_time": "17:00"},
-            ],
-        },
-        "group_B": {
-            "total_people": 20,
-            'infected': 10,
-            "presence": [
-                {"start_time": "10:00", "finish_time": "11:00"},
-            ],
-        },
-    }
+def test_short_range_exposure_group(baseline_form: virus_validator.VirusFormData, baseline_group: dict):
+    baseline_group['total_people'] = 20
+    baseline_group['infected'] = 10
+    another_group = baseline_group.copy()
+    another_group['presence'] = [{"start_time": "10:00", "finish_time": "11:00"}]
+    baseline_form.occupancy = baseline_occupancy([baseline_group, another_group])
     
     # Check for existence of the dictionary key
     baseline_form.short_range_option = 'short_range_yes'
@@ -801,7 +796,7 @@ def test_short_range_value_error(short_range_input, error, baseline_form: virus_
         baseline_form.validate()
 
 
-def test_short_range_with_occupancy_format(baseline_form: virus_validator.VirusFormData):
+def test_short_range_with_occupancy_format(baseline_form: virus_validator.VirusFormData, baseline_group: dict):
     baseline_form.short_range_option = "short_range_yes"
     baseline_form.short_range_interactions = {"group_A": [{"expiration": "Shouting", "start_time": "07:00", "duration": 30}]}
 
@@ -851,13 +846,9 @@ def test_short_range_with_occupancy_format(baseline_form: virus_validator.VirusF
         baseline_form.validate()
 
     # Checks if more than one group is defined
-    baseline_form.occupancy = {
-        "group_A": {"total_people": 20, "infected": 10, "presence": [
-                {"start_time": "10:00", "finish_time": "12:00"},
-                {"start_time": "13:00", "finish_time": "17:00"},
-            ],
-        }
-    }
+    baseline_group['total_people'] = 20
+    baseline_group['infected'] = 10
+    baseline_form.occupancy = baseline_occupancy([baseline_group])
     baseline_form.short_range_interactions = {
         "group_A": [{"expiration": "Shouting", "start_time": "10:00", "duration": 30}],
         "group_B": [{"expiration": "Shouting", "start_time": "10:00", "duration": 30}]
@@ -870,27 +861,17 @@ def test_short_range_with_occupancy_format(baseline_form: virus_validator.VirusF
         baseline_form.validate()
 
 
-def test_population_generation_from_occupancy(baseline_form: virus_validator.VirusFormData):
-    # Checks the correct translation of the occupancy data into the right exposure and infected models
-    baseline_form.occupancy = {
-        "group_A": {
-            "total_people": 5,
-            "infected": 2,
-            "presence": [
-                    {"start_time": "09:00", "finish_time": "12:00"},
-                    {"start_time": "13:00", "finish_time": "17:00"},
-                ],
-        },
-        "group_B": {
-            "total_people": 3,
-                "infected": 1,
-                "presence": [
-                        {"start_time": "09:00", "finish_time": "10:00"},
-                        {"start_time": "11:00", "finish_time": "12:00"},
-                    ],
-        },
-    }
+def test_population_generation_from_occupancy(baseline_form: virus_validator.VirusFormData, baseline_group: dict):
+    # Checks the correct translation of the occupancy data into the right exposure and infected model
+    another_group = baseline_group.copy()
+    another_group['total_people'] = 3
+    another_group['infected'] = 1
+    another_group['presence'] = [
+        {"start_time": "09:00", "finish_time": "10:00"},
+        {"start_time": "11:00", "finish_time": "12:00"},
+    ]
 
+    baseline_form.occupancy = baseline_occupancy([baseline_group, another_group])
     exposure_model_group: models.ExposureModelGroup = baseline_form.build_model()
     
     # Assert that from this occupancy input, two ExposureModels are created
@@ -919,20 +900,28 @@ def test_population_generation_from_occupancy(baseline_form: virus_validator.Vir
     assert tuple(second_group.exposed.presence.transition_times()) == (9, 10, 11, 12)
     assert second_group.exposed.presence.boundaries() == ((9, 10), (11, 12))
     
-    # Assert that the infected population is the same for all the models
-    # Type checks
-    assert isinstance(first_group.concentration_model.infected_populations[0], models.InfectedPopulation)
-    assert isinstance(second_group.concentration_model.infected_populations[0], models.InfectedPopulation)
-    # Value checks
-    assert first_group.concentration_model.infected_populations[0].number == second_group.concentration_model.infected_populations[0].number
-    assert first_group.concentration_model.infected_populations[0].presence == second_group.concentration_model.infected_populations[0].presence
-    
-    # Assert the infected population generation (number and presence) from the occupancy input
-    for infected_obj in [first_group.concentration_model.infected_populations[0], second_group.concentration_model.infected_populations[0]]:
+    # Assert that the infected populations are the same for all the models
+    assert len(first_group.infected_populations) == len(second_group.infected_populations)
+    assert len(first_group.infected_populations) == 2
+    for i in range(len(first_group.infected_populations)):
         # Type checks
-        assert isinstance(infected_obj.number, models.IntPiecewiseConstant)
-        assert infected_obj.presence is None
+        for infected_obj in [first_group.infected_populations[i], second_group.infected_populations[i]]:
+            assert isinstance(infected_obj, models.InfectedPopulation)
+            assert isinstance(infected_obj.number, models.IntPiecewiseConstant)
+            assert infected_obj.presence is None
         # Value checks
-        assert infected_obj.number.interval().boundaries() == ((9, 10), (10, 11), (11, 12), (13, 17))
-        assert infected_obj.number.transition_times == (9, 10, 11, 12, 13, 17)
-        assert infected_obj.number.values == (3, 2, 3, 0, 2)    
+        assert first_group.infected_populations[i].number == second_group.infected_populations[i].number
+        assert first_group.infected_populations[i].presence == second_group.infected_populations[i].presence
+        assert first_group.infected_populations[i].number.interval().boundaries() == second_group.infected_populations[i].number.interval().boundaries()
+        assert first_group.infected_populations[i].number.transition_times == second_group.infected_populations[i].number.transition_times
+        assert first_group.infected_populations[i].number.values == second_group.infected_populations[i].number.values   
+    
+
+    # Value checks
+    assert first_group.infected_populations[0].number.interval().boundaries() == ((9, 12), (13, 17))
+    assert first_group.infected_populations[0].number.transition_times == (9, 12, 13, 17)
+    assert first_group.infected_populations[0].number.values == (2, 0, 2)    
+
+    assert first_group.infected_populations[1].number.interval().boundaries() == ((9, 10), (11, 12))
+    assert first_group.infected_populations[1].number.transition_times == (9, 10, 11, 12)
+    assert first_group.infected_populations[1].number.values == (1, 0, 1)   
