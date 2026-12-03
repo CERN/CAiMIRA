@@ -234,6 +234,10 @@ class FormData:
         # Parameters in each presence entry
         occupancy_params = occupancy.keys()
 
+        if 'virus_type' not in occupancy_params:
+            raise TypeError(f'Missing "virus_type" key in occupancy. Got keys: {", ".join(occupancy_params)}.')
+        if 'cases' not in occupancy_params:
+            raise TypeError(f'Missing "cases" key in occupancy. Got keys: {", ".join(occupancy_params)}.')
         if 'groups' not in occupancy_params:
             raise TypeError(f'Missing "groups" key in occupancy. Got keys: {", ".join(occupancy_params)}.')
         else:
@@ -444,13 +448,12 @@ class FormData:
             )
             total_models = [infected_occupancy, exposed_occupancy]
         else:
-            infected_occupancy = self.generate_infected_occupancy(self.occupancy)
-            total_models = [infected_occupancy]
-            # For all state changes
-            for group in self.occupancy.values():
+            for dynamic_group in self.occupancy["groups"]:
+                infected_occupancy = self.generate_infected_occupancy(dynamic_group)
+                total_models = [infected_occupancy]
                 model_piecewise = self.convert_interval_to_piecewise(
-                    interval=self.generate_exposed_presence(group['presence']),
-                    value=group['total_people'] - group['infected']
+                    interval=self.generate_exposed_presence(dynamic_group['presence']),
+                    value=dynamic_group['total_people'] - dynamic_group['infected']
                 )
                 total_models.append(model_piecewise)
 
