@@ -311,9 +311,9 @@ class VirusFormData(FormData):
         
         else:
             geographical_data: models.Cases = mc.Cases(
-                geographic_population=self.occupancy['geographic_population'],
-                geographic_cases=self.occupancy['geographic_cases'],
-                ascertainment_bias=CONFIDENCE_LEVEL_OPTIONS[self.occupancy['ascertainment_bias']],
+                geographic_population=self.occupancy['cases']['geographic_population'],
+                geographic_cases=self.occupancy['cases']['geographic_cases'],
+                ascertainment_bias=CONFIDENCE_LEVEL_OPTIONS[self.occupancy['cases']['ascertainment_bias']],
             )
             virus = virus_distributions(self.data_registry)[self.occupancy['virus_type']].build_model(sample_size)
             infected_populations = tuple([self.infected_population(virus, dynamic_group) for dynamic_group in self.occupancy["groups"]])
@@ -623,15 +623,17 @@ class VirusFormData(FormData):
                             if self.activity_type == 'custom'
                             else str(self.data_registry.population_scenario_activity[self.activity_type]['activity']))
             activity = activity_distributions(self.data_registry)[activity_defn]
-    
+
             # Vaccination
-            if (self.vaccine_option):
+            if self.vaccine_option:
+                host_immunity = data.vaccine_primary_host_immunity[self.vaccine_type]
+                # if booster
                 if (self.vaccine_booster_option and self.vaccine_booster_type != 'Other'):
-                    host_immunity = [vaccine['VE'] for vaccine in data.vaccine_booster_host_immunity if
-                                        vaccine['primary series vaccine'] == self.vaccine_type and
-                                        vaccine['booster vaccine'] == self.vaccine_booster_type][0]
-                else:
-                    host_immunity = data.vaccine_primary_host_immunity[self.vaccine_type]
+                    for vaccine in data.vaccine_booster_host_immunity:
+                        if (vaccine['primary series vaccine'] == self.vaccine_type and
+                            vaccine['booster vaccine'] == self.vaccine_booster_type):
+                            host_immunity = vaccine['VE']
+                            break
             else:
                 host_immunity = 0.
     
@@ -644,7 +646,7 @@ class VirusFormData(FormData):
                 host_immunity=host_immunity,
             )
         
-        elif dynamic_group:
+        else:
             exposed_occupancy = dynamic_group['total_people'] - dynamic_group['infected']
             exposed_presence = self.generate_exposed_presence(dynamic_group['presence'])
 
@@ -655,13 +657,15 @@ class VirusFormData(FormData):
             activity = activity_distributions(self.data_registry)[activity_defn]
 
             # Vaccination
-            if dynamic_group['vaccine_option']:
-                if (dynamic_group['vaccine_booster_option'] and dynamic_group['vaccine_booster_type'] != 'Other'):
-                    host_immunity = [vaccine['VE'] for vaccine in data.vaccine_booster_host_immunity if
-                                    vaccine['primary series vaccine'] == dynamic_group['vaccine_type'] and
-                                    vaccine['booster vaccine'] == dynamic_group['vaccine_booster_type']]
-                else:
-                    host_immunity = data.vaccine_primary_host_immunity[dynamic_group['vaccine_type']]
+            if bool(int(dynamic_group['vaccine_option'])):
+                host_immunity = data.vaccine_primary_host_immunity[dynamic_group['vaccine_type']]
+                # if booster
+                if (bool(int(dynamic_group['vaccine_booster_option'])) and dynamic_group['vaccine_booster_type'] != 'Other'):
+                    for vaccine in data.vaccine_booster_host_immunity:
+                        if (vaccine['primary series vaccine'] == dynamic_group['vaccine_type'] and
+                            vaccine['booster vaccine'] == dynamic_group['vaccine_booster_type']):
+                            host_immunity = vaccine['VE']
+                            break
             else:
                 host_immunity = 0.
 
@@ -807,9 +811,11 @@ def baseline_raw_occupancy_data() -> typing.Dict[str, typing.Union[str, float]]:
         'mechanical_ventilation_type': '',
         'occupancy': json.dumps({
             'virus_type': 'SARS_CoV_2', # All infected are infected by the same virus variant
-            'geographic_cases': 0,
-            'geographic_population': 0,
-            'ascertainment_bias': 'confidence_low',
+            'cases': {
+                'geographic_cases': 0,
+                'geographic_population': 0,
+                'ascertainment_bias': 'confidence_low',
+            },
             'groups': [
                 {
                     'identifier': "group_1",
@@ -915,9 +921,11 @@ def reduced_baseline_raw_form_data_dynamic_occupancy() -> typing.Dict[str, typin
         },
         'occupancy': {
             'virus_type': 'SARS_CoV_2', # All infected are infected by the same virus variant
-            'geographic_cases': 0,
-            'geographic_population': 0,
-            'ascertainment_bias': 'confidence_low',
+            'cases': {
+                'geographic_cases': 0,
+                'geographic_population': 0,
+                'ascertainment_bias': 'confidence_low',
+            },
             'groups': [
                 {
                     'identifier': "group_1",
