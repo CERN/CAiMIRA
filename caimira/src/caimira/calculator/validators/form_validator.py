@@ -198,8 +198,8 @@ class FormData:
             else:
                 # Find corresponding exposure group
                 occupancy_group_obj = next(
-                    (occupancy_value for occupancy_key, occupancy_value in self.occupancy.items()
-                    if occupancy_key == group_id),
+                    (group for group in self.occupancy['groups']
+                    if group['identifier'] == group_id),
                     None
                 )
 
