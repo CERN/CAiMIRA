@@ -860,7 +860,7 @@ def baseline_raw_occupancy_data() -> typing.Dict[str, typing.Union[str, float]]:
                 },
             ]
         }),
-        'short_range_interactions': '[]',
+        'short_range_interactions': '{}',
         'opening_distance': '0.2',
         'room_heating_option': '0',
         'room_number': '123',
