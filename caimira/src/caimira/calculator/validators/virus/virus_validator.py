@@ -260,7 +260,7 @@ class VirusFormData(FormData):
 
         return models.Room(volume=volume, inside_temp=models.PiecewiseConstant((0, 24), (inside_temp,)), humidity=humidity) # type: ignore
 
-    def build_model(self, sample_size=None) -> models.ExposureModelGroup:
+    def build_model(self, sample_size=typing.Optional[None]) -> models.ExposureModelGroup:
         sample_size = sample_size or self.data_registry.monte_carlo['sample_size']
         room: models.Room = self.initialize_room()
         ventilation: models._VentilationBase = self.ventilation()
@@ -310,7 +310,7 @@ class VirusFormData(FormData):
             ).build_model(sample_size)
         
         else:
-            geographical_data: models.Cases = mc.Cases(
+            geographical_data = mc.Cases(
                 geographic_population=self.occupancy['cases']['geographic_population'],
                 geographic_cases=self.occupancy['cases']['geographic_cases'],
                 ascertainment_bias=CONFIDENCE_LEVEL_OPTIONS[self.occupancy['cases']['ascertainment_bias']],
@@ -364,7 +364,7 @@ class VirusFormData(FormData):
                 exposure_models=tuple(exposure_model_set)
                 ).build_model(sample_size)
 
-    def build_CO2_model(self, sample_size=None) -> models.CO2ConcentrationModel:
+    def build_CO2_model(self, sample_size=typing.Optional[None]) -> models.CO2ConcentrationModel:
         """
         Builds a CO2 model that considers the type of
         activity and data from the defined population groups.
@@ -520,7 +520,7 @@ class VirusFormData(FormData):
             mask = models.Mask.types['No mask']
         return mask
 
-    def generate_custom_activity_expiration(self, dynamic_group: dict = None) -> typing.Tuple[typing.Any, ...]:
+    def generate_custom_activity_expiration(self, dynamic_group: typing.Optional[dict] = None) -> typing.Tuple[typing.Any, ...]:
         # It means the custom activity is not defined by a specific input.
         if not self.occupancy and not dynamic_group:
             respiratory_dict = {}
@@ -533,7 +533,7 @@ class VirusFormData(FormData):
                 respiratory_dict[respiratory_activity['type']] = respiratory_activity['percentage']
             return (dynamic_group['custom_activity']['physical_activity'], respiratory_dict)
 
-    def infected_population(self, virus, dynamic_group: dict = None) -> mc.InfectedPopulation:
+    def infected_population(self, virus, dynamic_group: typing.Optional[dict] = None) -> mc.InfectedPopulation:
         """
         Generates an InfectedPopulation class, for both static and
         dynamic occupancy.
@@ -606,7 +606,7 @@ class VirusFormData(FormData):
                 host_immunity=0.,
             )
 
-    def exposed_population(self, dynamic_group: dict = None) -> mc.Population:
+    def exposed_population(self, dynamic_group: typing.Optional[dict] = None) -> mc.Population:
         """
         Generates an exposed Population class, for both static and
         dynamic occupancy. The number of people is constant for a
@@ -626,13 +626,13 @@ class VirusFormData(FormData):
 
             # Vaccination
             if self.vaccine_option:
-                host_immunity = data.vaccine_primary_host_immunity[self.vaccine_type]
+                host_immunity: float = data.vaccine_primary_host_immunity[self.vaccine_type] # type: ignore
                 # if booster
                 if (self.vaccine_booster_option and self.vaccine_booster_type != 'Other'):
                     for vaccine in data.vaccine_booster_host_immunity:
                         if (vaccine['primary series vaccine'] == self.vaccine_type and
                             vaccine['booster vaccine'] == self.vaccine_booster_type):
-                            host_immunity = vaccine['VE']
+                            host_immunity = vaccine['VE'] # type: ignore
                             break
             else:
                 host_immunity = 0.
@@ -658,13 +658,13 @@ class VirusFormData(FormData):
 
             # Vaccination
             if bool(int(dynamic_group['vaccine_option'])):
-                host_immunity = data.vaccine_primary_host_immunity[dynamic_group['vaccine_type']]
+                host_immunity = data.vaccine_primary_host_immunity[dynamic_group['vaccine_type']] # type: ignore
                 # if booster
                 if (bool(int(dynamic_group['vaccine_booster_option'])) and dynamic_group['vaccine_booster_type'] != 'Other'):
                     for vaccine in data.vaccine_booster_host_immunity:
                         if (vaccine['primary series vaccine'] == dynamic_group['vaccine_type'] and
                             vaccine['booster vaccine'] == dynamic_group['vaccine_booster_type']):
-                            host_immunity = vaccine['VE']
+                            host_immunity = vaccine['VE'] # type: ignore
                             break
             else:
                 host_immunity = 0.
@@ -889,7 +889,7 @@ def reduced_baseline_raw_form_data_dynamic_occupancy() -> typing.Dict[str, typin
     return {
         'simulation_name': 'Test',
         'calculator_version': calculator_version,
-        'environment': {
+        'environment': json.dumps({
             # Location
             'location_name': 'Geneva',
             'location_latitude': 46.20833,
@@ -918,8 +918,8 @@ def reduced_baseline_raw_form_data_dynamic_occupancy() -> typing.Dict[str, typin
             'air_changes': '',
             'air_supply': '',
             'hepa_amount': '250',
-        },
-        'occupancy': {
+        }),
+        'occupancy': json.dumps({
             'virus_type': 'SARS_CoV_2', # All infected are infected by the same virus variant
             'cases': {
                 'geographic_cases': 0,
@@ -946,7 +946,7 @@ def reduced_baseline_raw_form_data_dynamic_occupancy() -> typing.Dict[str, typin
                     'total_people': ...
                 },
             ]
-        },
+        }),
         'short_range_interactions': json.dumps([
             {
                 'exposed_id': 'group_1',
@@ -972,10 +972,10 @@ def reduced_baseline_raw_form_data_dynamic_occupancy() -> typing.Dict[str, typin
                 ],
             },
         ]),
-        'report_options': {
+        'report_options': json.dumps({
             'conditional_probability_viral_loads': '0', # show infection probability conditional on viral load distribution
             'short_range_option': '0', 
-        }
+        })
     }
 
 cast_class_fields(VirusFormData)

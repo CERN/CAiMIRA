@@ -698,7 +698,7 @@ class FormData:
 
             return models.SpecificInterval(tuple(exposed_intervals))
     
-    def generate_infected_occupancy(self, dynamic_group: dict = None) -> models.IntPiecewiseConstant:
+    def generate_infected_occupancy(self, dynamic_group: typing.Optional[dict] = None) -> models.IntPiecewiseConstant:
         """
         Creates a model to represent infected occupancy over time.
         TODO: Simplify logic now that all groups have constant number of infected when present.
