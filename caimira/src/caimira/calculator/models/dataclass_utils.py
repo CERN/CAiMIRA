@@ -12,6 +12,7 @@ def nested_replace(obj, new_values: typing.Dict[str, typing.Any]):
 
     """
     new_inst = obj
+    changes = {}
     for name, value in new_values.items():
         if '.' in name:
             # Recurse into the desired name and come out with a top-level
@@ -22,7 +23,8 @@ def nested_replace(obj, new_values: typing.Dict[str, typing.Any]):
                 {remainder: value}
             )
         # We have a plain old name. So set it.
-        new_inst = dataclasses.replace(new_inst, **{name: value})
+        changes[name] = value
+    new_inst = dataclasses.replace(new_inst, **changes)
     return new_inst
 
 

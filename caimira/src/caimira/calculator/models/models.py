@@ -1906,6 +1906,30 @@ class ExposureModel:
                     concentration -= np.mean(1/interaction.dilution_factor()) * _long_range_concentration
         return concentration
 
+    def min_background_exposure(self, time1: float, time2: float) -> _VectorizedFloat:
+        """
+        Assuming the partible diameter distribution of min_background_concentration is uniform between dmin and dmax,
+        i.e. the min_background_concentration is constant between dmin and dmax and otherwise zero.
+
+        min_background_concentration should be a _VectorizedFloat of Monte Carlo samples from the uniform distribution.
+        """
+        dmin=self.data_registry.expiration_particle['particle_size_range']['long_range']['minimum_diameter'] # type: ignore
+        dmax=self.data_registry.expiration_particle['particle_size_range']['long_range']['maximum_diameter'] # type: ignore
+
+        uniform_diameters=None # TODO: sample partible diameters from a uniform distribution between dmin and dmax
+
+        # TODO: connect background_particle to min_background_concentration (should not be initialized separately)
+        background_particle = Particle(diameter=uniform_diameters)
+        min_background_concentration: _VectorizedFloat = self.concentration_model.min_background_concentration()
+        
+        fdep = background_particle.fraction_deposited(self.evaporation_factor) # = 0.6 since diameter=None. Will change when MC sampling uniform_diameters
+        diameter_integral = (dmax-dmin)*np.mean(min_background_concentration*fdep)
+        return (
+            (time2-time1)*diameter_integral
+            * self.exposed.activity.inhalation_rate 
+            * (1 - self.exposed.mask.inhale_efficiency())
+        )
+
     def long_range_deposited_exposure_between_bounds_by_infected_population(self, time1: float, time2: float) -> _PopulationArray:
         """
         Long range exposure additions from each population. 
@@ -1943,7 +1967,7 @@ class ExposureModel:
     def long_range_deposited_exposure_between_bounds(self, time1: float, time2: float) -> _VectorizedFloat:
         """Sum over the contributions from all infected populations, including the minimum background concentration."""
         return (self.long_range_deposited_exposure_between_bounds_by_infected_population(time1, time2).sum(axis=0)
-                + (time2-time1)*np.mean(self.concentration_model.min_background_concentration())) # Average in case of dimension mismatch, OBS: variability in min_background_concentration not accounted for in infection probability
+                + self.min_background_exposure(time1,time2))
 
     def deposited_exposure_between_bounds(self, time1: float, time2: float) -> _VectorizedFloat:
         """
@@ -1989,7 +2013,7 @@ class ExposureModel:
                     infected.activity.exhalation_rate * 10**6)) *                 
                     (1 - self.exposed.mask.inhale_efficiency()))
                 
-                deposited_exposure -= self.long_range_deposited_exposure_between_bounds(time1, time2)/dilution
+                deposited_exposure -= self.long_range_deposited_exposure_between_bounds(start, stop)/dilution
 
             
         # Long-range contributions from all infected populations (including the ones with SR interactions)
@@ -2124,11 +2148,11 @@ class ExposureModelGroup:
         if any(len(exposure_model.concentration_model.infected_populations) != n_infected_populations for exposure_model in self.exposure_models[1:]):
                 raise ValueError("All ExposureModels must have the same number of infected populations.")
         for i in range(n_infected_populations):
-            first_infected = self.exposure_models[0].concentration_model.infected_populations[0]
+            infected_of_first_exposure_model = self.exposure_models[0].concentration_model.infected_populations[i]
             for model in self.exposure_models[1:]:
                 # Check that the number of infected people and their presence is the same
-                if (model.concentration_model.infected_populations[i].number != first_infected.number or
-                    model.concentration_model.infected_populations[i].presence != first_infected.presence):
+                if (model.concentration_model.infected_populations[i].number != infected_of_first_exposure_model.number or
+                    model.concentration_model.infected_populations[i].presence != infected_of_first_exposure_model.presence):
                     raise ValueError("All ExposureModels must have the same infected populations.")
 
         #TODO: replace the tests above by this stronger test, 
