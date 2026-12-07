@@ -62,6 +62,24 @@ def dynamic_infected_exposure_model(full_exposure_model, baseline_infected_popul
     return dataclass_utils.nested_replace(full_exposure_model,
         {'concentration_model.infected_populations': (baseline_infected_population,), })
 
+@pytest.fixture
+def multiple_dynamic_infected_exposure_model(full_exposure_model, baseline_infected_population):
+    return dataclass_utils.nested_replace(full_exposure_model,
+        {'concentration_model.infected_populations': (full_exposure_model.infected_populations[0], baseline_infected_population,), 
+         'short_range': ((),(),)})
+
+
+def test_multiple_infected_populations(data_registry, multiple_dynamic_infected_exposure_model):
+    another_full_exposure_model = dataclass_utils.nested_replace(
+            multiple_dynamic_infected_exposure_model, {'exposed.number': 5, }
+        )
+    exposure_model_group = models.ExposureModelGroup(
+        data_registry=data_registry,
+        exposure_models=(multiple_dynamic_infected_exposure_model, another_full_exposure_model, ),
+    )
+    assert isinstance(exposure_model_group, models.ExposureModelGroup)
+    assert len(exposure_model_group.exposure_models) == 2
+    assert exposure_model_group.exposure_models[0].concentration_model == exposure_model_group.exposure_models[1].concentration_model
 
 @pytest.mark.parametrize(
     "time",
