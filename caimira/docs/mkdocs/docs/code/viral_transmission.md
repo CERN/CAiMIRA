@@ -8,47 +8,6 @@ In the following,
 `models` refers to `caimira.calculator.models.models.py`, 
 and `monte_carlo` refers to `caimira.calculator.models.monte_carlo`.
 
-## Model Parameters
-The CAiMIRA model relies on about xx deterministic and random variables, of which about xx are defined from information the user gives about the scenario. The exact number of variables included in the computations varies depending on the scenario complexity. Values and probability distributions parameters that are not user-defined are stored in `data_registry` or directly hardcoded into `models`. 
-
-Deterministic variables in the CAiMIRA model...
-
-Every random variable is Monte Carlo sampled from its fixed type of probability distribution defined in `data_registry`. Thereafter, the sampled values are stored as _VectorisedFloat for computations in `models`. 
-The table below lists all random variables in CAiMIRA together with the type of probability distribution they are sampled from and, if any, the user parameters that can influence the parameters of the probability distribution.
-
-| Random Variable | Symbol | Probability Distribution| Dependent User Parameters |
-|-------------|--------|-------|-------|
-| Particle diameter | $D$ | Log-normal mixture | Expirational activity of the infected, long-range or short-range interaction<sup>1</sup> |
-| Interpersonal distance | $x$ | Log-normal | None<sup>2</sup> |
-| Viral load inside the infected | $\mathrm{vl_{inf}}$ | Gaussian Kernel density estimation from dataset | None<sup>3,4</sup> |
-| Viable to RNA ratio | $\mathrm{r_{inf}}$ | Uniform | None<sup>3,4</sup> |
-| Infectious Dose | $\mathrm{ID}_{50}$ | Uniform | None<sup>3</sup> |
-| Exhalation rate (infected) | $\mathrm{BR_{k,out}}$ | log-normal distribution | Physical activity of the infected | 
-| Inhalation rate (exposed) | $\mathrm{BR_{k,in}}$ | log-normal distribution | Physical activity of the exposed |
-| Outwards face mask efficiency (infected's face mask) | $\eta_{\mathrm{out}}$ | Uniform<sup>5</sup> | Type of face mask |
-| Inwards face mask efficiency (exposed's face mask) | $\eta_{\mathrm{in}}$ | Uniform | Type of face mask |
-
-<sup>1</sup>
-The probability distribution of $D$ is truncated using different limits at long-range and short-range.
-The truncation limits are determined solely by the interaction type (long-range or short-range) and not on the exact interpersonal distance.
-
-<sup>2</sup>
-The interpersonal distance is only used when specifying short-range interactions.
-
-<sup>3</sup>
-Theoretically, these probability distributions may depend on the virus variant. 
-However, every (COVID-19) virus variants currently implemented in CAiMIRA is assumed to yield the same viral load, viable to RNA ratio, and infectious dose.
-
-<sup>4</sup>
-In the future, the product of the viral load and viable to RNA ratio will be replaced by a function sampling values for the viable viral load. 
-By accounting for symptomatic stage of the infected, the new function will reduce the variability of the samples.
-
-<sup>5</sup>
-The outwards face mask efficiency is sampled from a uniform distribution, as indicated above, only for the 'Cloth' face mask. 
-For the two other face mask options ('FFP2' and 'Type I') $\eta_{\mathrm{out}}$ is a function of the particle diameter and not assumed to be a separate random variable.
-
-See `data_registry` for scientific literature supporting the parameters.
-
 The viral
 emission rate – $\mathrm{vR}(D)$, 
 removal rate – $\lambda_\mathrm{vRR}(D)$, 
