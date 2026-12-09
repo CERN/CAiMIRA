@@ -49,11 +49,13 @@ For the two other face mask options ('FFP2' and 'Type I') $\eta_{\mathrm{out}}$ 
 
 See `data_registry` for scientific literature supporting the parameters.
 
-Because the dispersion and deposition of virus-laden particles depend on the particle's size, the first four of the five essential stages of the CAiMIRA model are all computed for a given aerosol diameter $D$. That is:
-**emission rate** – $\mathrm{vR}(D)$, 
-**removal rate** – $\lambda_\mathrm{vRR}(D)$, 
-**concentration** – $C(t, D)$, and the
-**dose** $\mathrm{vD(D)}$.
+The viral
+emission rate – $\mathrm{vR}(D)$, 
+removal rate – $\lambda_\mathrm{vRR}(D)$, 
+concentration – $C(t, D)$, 
+deposition factor - $f_{\mathrm{dep}}(D)$,
+and dose $\mathrm{vD(D)}$ 
+are considered for a given aerosol diameter $D$, as the behavior of the virus-laden particles in the room environment and inside the respiratory tract are diameter-dependent.
 To obtain the total total contribution from all particle sizes, for example the total dose $\mathrm{vD^{total}}$, we need to integrate over the particle diameter. 
 Because the particle diameter can be considered a random variable, the integral over $D$ can be approximated by Monte Carlo integration as explained further down this page.
 
