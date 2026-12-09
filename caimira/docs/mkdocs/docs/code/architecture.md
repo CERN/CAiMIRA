@@ -12,7 +12,7 @@ The following diagram contains a high-level diagram of the data classes and thei
 
 [![CAiMIRA High-level diagram](CAiMIRA_05_2025.png)](CAiMIRA_05_2025.png)
 
-<sup>1</sup>Please note that the diagram was built based on a CAiMIRA version that might not be the latest one.
+<sup>1</sup>Please note that the diagram was built based on a CAiMIRA version 4.18, and still held for 4.20.0, although that might not be the latest one.
 
 ## CAiMIRA UML Diagram
 
