@@ -17,6 +17,7 @@ and dose $\mathrm{vD(D)}$
 are considered for a given aerosol diameter $D$, as the behavior of the virus-laden particles in the room environment and inside the respiratory tract are diameter-dependent.
 To obtain the total total contribution from all particle sizes, for example the total dose $\mathrm{vD^{total}}$, we need to integrate over the particle diameter. 
 Because the particle diameter can be considered a random variable, the integral over $D$ can be approximated by Monte Carlo integration as explained further down this page.
+For more information about other parameters of the CAiMRIA model, see **[CAiMIRA Parameters for Viral Transmission](./model_parameters.md)**.
 
 Similarly, we compute the **Infection Probability** -- the final, essential stage of the CAiMIRA model -- by Monte Carlo integrating over the total dose $\mathrm{vD^{total}}$. The total dose is a random variable because it depends on all the (diameter-independent) random variables in CAiMIRA, all of which are assumed to be mutually independent. See the section on Infection Probability for further details.
 
@@ -48,7 +49,7 @@ E_{c}(D) =
 $$
 
 where $\eta_{out}$ is the outward mask efficiency and $V_p(D)$ is the particles' individual volume, assuming the aerosols form a perfect sphere. 
-For an expiratory activity $j \subseteq \{\mathrm{Breathing}, \mathrm{Speaking}, \mathrm{Singing}, \mathrm{Shouting}\}$, the number of particles with diameter $D$ is given by 
+For an expiratory activity $j \in \{\mathrm{Breathing}, \mathrm{Speaking}, \mathrm{Singing}, \mathrm{Shouting}\}$, the number of particles with diameter $D$ is given by 
 
 $$
 \begin{equation*}
@@ -292,11 +293,11 @@ where $h_{inf}$ is the initial hight of the particle (set to $1.5$ as the hight 
 
 $$
 \begin{equation*}
-v(D) = 1.88 \cdot 10^{-4} \cdot \Big(\frac{D \cdot f_{evp}}{2.5} \Big)^2
+v(D) = 1.88 \cdot 10^{-4} \cdot \Big(\frac{D \cdot f_\mathrm{evp}}{2.5} \Big)^2
 \end{equation*}
 $$
 
-with $f_{evp}$ being the evaporation factor. 
+with $f_\mathrm{evp}$ being the evaporation factor. 
 The particle settling velocity is computed by `models.Particle.settling_velocity()` and retrieved to compute the full diameter-dependent viral removal rate at a given time ($\lambda_{\mathrm{vRR}}(t,D)$) in `models.ConcentrationModel.removal_rate()`.
 
 The total removal of virions, at a given time, can be computed by Monte Carlo integration as
@@ -1033,12 +1034,12 @@ where $N_e$ is the expected number of virions deposited in the respiratory tract
 CAiMIRA does not assume to know $N_e$ and $r$ directly, but we indirectly determine the joint effect of $N_e$ and $r$ through four parameters 
 - $\mathrm{vD}_e^\mathrm{total}$: The viral dose deposited in the respiratory tract of a member of the $e$-th population of exposed, computed as described in the above sections.
 - $\mathrm{HI}_{\mathrm{exp},e}$: The host immunity of the exposed occupants.
-- $T_\mathrm{voc}$: The reported increase of transmissinility of a 'variant of concern' (VOC), given by the ratio of basic reproduction numbers between non-VOC strains and the VOC itself <sup>[3](#id8)</sup>.
+- $T_\mathrm{VOC}$: The reported increase of transmissibility of a 'variant of concern' (VOC), given by the ratio of basic reproduction numbers between non-VOC strains and the VOC itself <sup>[3](#id8)</sup>.
 - $\mathrm{ID}_{50}$: The (deposited) viral dose of a a non-VOC strain causing $50\%$ of a population with no immunity to become infected.
 
 Note that $\mathrm{vD}_e^\mathrm{total}$ and $\mathrm{HI}_{\mathrm{exp},e}$ depend on which exposed population we are considering. 
-$T_\mathrm{voc}$ is the same across all populations because the scenario is run assuming one virus variant. 
-$\mathrm{ID}_{50}$ is a random variable sampled from a uniform distribution with constant parameters determined by litterature values foud for the population at large, and not individually for each population. 
+$T_\mathrm{VOC}$ is the same across all populations because the scenario is run assuming one virus variant. 
+$\mathrm{ID}_{50}$ is a random variable sampled from a uniform distribution with constant parameters determined by literature values found for the population at large, and not individually for each population. 
 
 Both $\mathrm{vD}_e^\mathrm{total}$ and $\mathrm{ID}_{50}$ are random variables. 
 $\mathrm{vD}_e^\mathrm{total}$ is a random variable because it is a function over several random variables, as described in previous sections. 
@@ -1054,7 +1055,7 @@ where $f(\mathrm{vD}_e^\mathrm{total},\mathrm{ID}_{50})$ is the joiny probabilit
 The integrals are approximated using Monte Carlo integration. 
 
 It remains to derive $P_{e'}^*(I_e|\mathrm{vD}_e^\mathrm{total},\mathrm{ID}_{50})$. 
-Lets first consider a non-VOC strain and a population with no host immunity, so $T_\mathrm{voc}=1$ and $\mathrm{HI}_{\mathrm{exp},e}=0$. 
+Lets first consider a non-VOC strain and a population with no host immunity, so $T_\mathrm{VOC}=1$ and $\mathrm{HI}_{\mathrm{exp},e}=0$. 
 Clearly, the expected number of deposited virions $N_e$ must be linearly related to the viral dose deposited in the respiratory tract $\mathrm{vD}_e^\mathrm{total}$. 
 Let $R$ capture both the conversion factor between $N_e$ and $\mathrm{vD}_e^\mathrm{total}$ and the effect of $r$ so that $N_e\cdot r=R \cdot \mathrm{vD}_e^\mathrm{total}$. 
 Thereby, the exponential dose-response model developed by Haas et al. <sup>[5](#id10)</sup> can be rephrased as 
@@ -1073,7 +1074,7 @@ P_{e'}(I_e|\mathrm{vD}_e^\mathrm{total}=\mathrm{ID}_{50},\mathrm{ID}_{50}) = 1-e
 \end{equation*}
 $$
 
-So for $T_\mathrm{voc}=1$ and $\mathrm{HI}_{\mathrm{exp},e}=0$
+So for $T_\mathrm{VOC}=1$ and $\mathrm{HI}_{\mathrm{exp},e}=0$
 
 $$
 \begin{equation*}
@@ -1081,14 +1082,14 @@ P_{e'}(I_e|\mathrm{vD}_e^\mathrm{total},\mathrm{ID}_{50})=1-e^{-\frac{\ln{2} \cd
 \end{equation*}
 $$
 
-Next, we generalize for $T_\mathrm{voc} \in [0,1]$ and $\mathrm{HI}_{\mathrm{exp},e} \in [0,1]$. 
-Observe that, by the parameter definitions, $T_\mathrm{voc}$ and $\mathrm{HI}_{\mathrm{exp},e}$ should be connected to $r$ and therefore accounted for inside the exponential. 
-Clearly, the probability of infection should increase with $T_\mathrm{voc}$ (for more infectious strains) and decrease with $\mathrm{HI}_{\mathrm{exp},e}$ (stronger host immunity). 
-Combining all these observations -- about the structure of the dose-response model and effect and ranges of $T_\mathrm{voc}$ and $\mathrm{HI}_{\mathrm{exp},e}$ -- we choose to define the individual infection probability conditioned on specific values of $\mathrm{vD}_e^\mathrm{total}$ and $\mathrm{ID}_{50}$ as
+Next, we generalize for $T_\mathrm{VOC} \in [0,1]$ and $\mathrm{HI}_{\mathrm{exp},e} \in [0,1]$. 
+Observe that, by the parameter definitions, $T_\mathrm{VOC}$ and $\mathrm{HI}_{\mathrm{exp},e}$ should be connected to $r$ and therefore accounted for inside the exponential. 
+Clearly, the probability of infection should increase with $T_\mathrm{VOC}$ (for more infectious strains) and decrease with $\mathrm{HI}_{\mathrm{exp},e}$ (stronger host immunity). 
+Combining all these observations -- about the structure of the dose-response model and effect and ranges of $T_\mathrm{VOC}$ and $\mathrm{HI}_{\mathrm{exp},e}$ -- we choose to define the individual infection probability conditioned on specific values of $\mathrm{vD}_e^\mathrm{total}$ and $\mathrm{ID}_{50}$ as
 
 $$
 \begin{equation*}
-P_{e'}(I_e|\mathrm{vD}_e^\mathrm{total},\mathrm{ID}_{50})=1-e^{-\frac{\ln{2} \cdot \mathrm{vD}_e^\mathrm{total}}{\mathrm{ID}_{50}} \cdot T_\mathrm{voc} \cdot \frac{1}{1-\mathrm{HI}_{\mathrm{exp},e}}}.
+P_{e'}(I_e|\mathrm{vD}_e^\mathrm{total},\mathrm{ID}_{50})=1-e^{-\frac{\ln{2} \cdot \mathrm{vD}_e^\mathrm{total}}{\mathrm{ID}_{50}} \cdot T_\mathrm{VOC} \cdot \frac{1}{1-\mathrm{HI}_{\mathrm{exp},e}}}.
 \end{equation*}
 $$
 
