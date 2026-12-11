@@ -260,7 +260,7 @@ class VirusFormData(FormData):
 
         return models.Room(volume=volume, inside_temp=models.PiecewiseConstant((0, 24), (inside_temp,)), humidity=humidity) # type: ignore
 
-    def build_model(self, sample_size=typing.Optional[None]) -> models.ExposureModelGroup:
+    def build_model(self, sample_size: typing.Optional[int] = None) -> models.ExposureModelGroup:
         sample_size = sample_size or self.data_registry.monte_carlo['sample_size']
         room: models.Room = self.initialize_room()
         ventilation: models._VentilationBase = self.ventilation()
@@ -364,7 +364,7 @@ class VirusFormData(FormData):
                 exposure_models=tuple(exposure_model_set)
                 ).build_model(sample_size)
 
-    def build_CO2_model(self, sample_size=typing.Optional[None]) -> models.CO2ConcentrationModel:
+    def build_CO2_model(self, sample_size: typing.Optional[int] = None) -> models.CO2ConcentrationModel:
         """
         Builds a CO2 model that considers the type of
         activity and data from the defined population groups.
