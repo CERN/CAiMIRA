@@ -450,6 +450,8 @@ class FormData:
         else:
             for dynamic_group in self.occupancy["groups"]:
                 infected_occupancy = self.generate_infected_occupancy(dynamic_group)
+                if infected_occupancy == 0:
+                    continue
                 total_models = [infected_occupancy]
                 model_piecewise = self.convert_interval_to_piecewise(
                     interval=self.generate_exposed_presence(dynamic_group['presence']),
@@ -708,6 +710,8 @@ class FormData:
 
         # Extract presence data
         infected = dynamic_group["infected"]
+        if infected == 0:
+            return 0
         for period in dynamic_group["presence"]:
             start_time = time_string_to_minutes(period['start_time']) / 60
             finish_time = time_string_to_minutes(period['finish_time']) / 60

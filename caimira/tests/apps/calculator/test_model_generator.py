@@ -22,6 +22,8 @@ def test_model_from_dict(baseline_form_data, data_registry):
 def test_dyn_occ_model_from_dict(baseline_occupancy_data, data_registry):
     form = virus_validator.VirusFormData.from_dict(baseline_occupancy_data, data_registry)
     exposure_model_group = form.build_model()
+    print(exposure_model_group.exposure_models[0].short_range)
+    assert False
     assert isinstance(exposure_model_group, models.ExposureModelGroup)
 
 

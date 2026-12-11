@@ -420,23 +420,12 @@ def expiration_BLO_factors(data_registry):
     }
 
 
-def expiration_distributions(data_registry):
+def expiration_distributions(data_registry, short_range=False):
     return {
         exp_type: expiration_distribution(
             data_registry=data_registry,
             BLO_factors=BLO_factors,
-            short_range=False,
-        )
-        for exp_type, BLO_factors in expiration_BLO_factors(data_registry).items()
-    }
-
-
-def short_range_expiration_distributions(data_registry):
-    return {
-        exp_type: expiration_distribution(
-            data_registry=data_registry,
-            BLO_factors=BLO_factors,
-            short_range=True,
+            short_range=short_range,
             exp_type=exp_type,
         )
         for exp_type, BLO_factors in expiration_BLO_factors(data_registry).items()
