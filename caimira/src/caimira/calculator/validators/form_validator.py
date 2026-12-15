@@ -448,12 +448,11 @@ class FormData:
             )
             total_models = [infected_occupancy, exposed_occupancy]
         else:
+            total_models = []
             for dynamic_group in self.occupancy["groups"]:
-                infected_occupancy = self.generate_infected_occupancy(dynamic_group)
-                total_models = [infected_occupancy]
                 model_piecewise = self.convert_interval_to_piecewise(
                     interval=self.generate_exposed_presence(dynamic_group['presence']),
-                    value=dynamic_group['total_people'] - dynamic_group['infected']
+                    value=dynamic_group['total_people']
                 )
                 total_models.append(model_piecewise)
 
@@ -697,47 +696,6 @@ class FormData:
                 exposed_intervals.append((start_time, finish_time))
 
             return models.SpecificInterval(tuple(exposed_intervals))
-    
-    def generate_infected_occupancy(self, dynamic_group: typing.Optional[dict] = None) -> models.IntPiecewiseConstant:
-        """
-        Creates a model to represent infected occupancy over time.
-        TODO: Simplify logic now that all groups have constant number of infected when present.
-        """
-        transition_times = set()
-        infected_intervals = []
-
-        # Extract presence data
-        infected = dynamic_group["infected"]
-        for period in dynamic_group["presence"]:
-            start_time = time_string_to_minutes(period['start_time']) / 60
-            finish_time = time_string_to_minutes(period['finish_time']) / 60
-            transition_times.add(start_time) # unique time points
-            transition_times.add(finish_time) # unique time points
-            infected_intervals.append((start_time, finish_time, infected))
-        
-        # Sort transition times
-        sorted_transition_times = list(sorted(transition_times))
-
-        # Values for each time segment
-        raw_values = [
-            sum(people for start, end, people in infected_intervals if start <= t1 < end)
-            for t1 in sorted_transition_times[:-1]
-        ]
-
-        # Merge consecutive intervals with the same infected count
-        opt_times = [sorted_transition_times[0]]
-        opt_values = [raw_values[0]]
-        for i in range(1, len(raw_values)):
-            if raw_values[i] != opt_values[-1]:
-                opt_times.append(sorted_transition_times[i])
-                opt_values.append(raw_values[i])
-        # Ensure the last time is included
-        opt_times.append(sorted_transition_times[-1])
-
-        return models.IntPiecewiseConstant(
-            transition_times=tuple(opt_times),
-            values=tuple(opt_values)
-        )
 
 
 def _hours2timestring(hours: float):

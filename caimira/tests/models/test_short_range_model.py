@@ -6,8 +6,7 @@ import pytest
 from caimira.calculator.models import models
 import caimira.calculator.models.monte_carlo as mc_models
 from caimira.calculator.validators.virus.virus_validator import build_expiration
-from caimira.calculator.models.monte_carlo.data import short_range_expiration_distributions,\
-        expiration_distributions, short_range_distances, activity_distributions
+from caimira.calculator.models.monte_carlo.data import expiration_distributions, short_range_distances, activity_distributions
 
 SAMPLE_SIZE = 250_000
 
@@ -16,7 +15,7 @@ def short_range_model(data_registry):
     return mc_models.ShortRangeModel(
         data_registry=data_registry,
         activity=activity_distributions(data_registry)['Seated'], # NOTE: not within infected.activity. In the future, this initialization might trigger an error.
-        expiration=short_range_expiration_distributions(data_registry)['Breathing'],
+        expiration=expiration_distributions(data_registry, short_range=True)['Breathing'],
         presence=models.SpecificInterval(present_times=((10.5, 11.0),)),
         distance=short_range_distances(data_registry),
         )
@@ -93,7 +92,7 @@ def test_short_range_distance_dimensions(data_registry, make_args):
     sr_model = mc_models.ShortRangeModel(
         data_registry=data_registry,
         activity=activity,
-        expiration=short_range_expiration_distributions(data_registry)["Speaking"],
+        expiration=expiration_distributions(data_registry, short_range=True)["Speaking"],
         presence=models.SpecificInterval(present_times=((10.75, 11.0),)),
         distance=distance,
     ).build_model(2)
@@ -121,7 +120,7 @@ def test_dilution_factor(data_registry, activity, expected_dilution):
     model = mc_models.ShortRangeModel(
         data_registry=data_registry,
         activity=models.Activity.types[activity],
-        expiration=short_range_expiration_distributions(data_registry)['Breathing'],
+        expiration=expiration_distributions(data_registry, short_range=True)['Breathing'],
         presence=models.SpecificInterval(present_times=((10.5, 11.0),)),
         distance=0.854
     ).build_model(SAMPLE_SIZE)
@@ -178,7 +177,7 @@ def test_short_range_exposure_with_ndarray_mask(data_registry):
     sr_model = mc_models.ShortRangeModel(
         data_registry=data_registry,
         activity=models.Activity.types['Heavy exercise'],                           # NOTE: not within infected.activity. In the future, this initialization might trigger an error.
-        expiration=short_range_expiration_distributions(data_registry)['Shouting'], # NOTE: not within infected.expiration. In the future, this initialization might trigger an error.
+        expiration=expiration_distributions(data_registry, short_range=True)['Shouting'], # NOTE: not within infected.expiration. In the future, this initialization might trigger an error.
         presence=models.SpecificInterval(present_times=((10.5, 11.0),)),
         distance=0.854,
     )

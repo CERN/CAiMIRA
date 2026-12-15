@@ -1815,7 +1815,9 @@ class ExposureModel:
         for infected, interaction_tuple in zip(self.infected_populations, self.short_range):
             for interaction in interaction_tuple:
                 if interaction.presence.boundaries()[0][0] < infected.presence.boundaries()[0][0] or interaction.presence.boundaries()[-1][-1] > infected.presence.boundaries()[-1][-1]:
-                    raise ValueError("A short-range-interaction cannot lie outside the presence of the infected.")
+                    raise ValueError(f"A short-range-interaction cannot lie outside the presence of the infected. "
+                                     f"Got interaction {(interaction.presence.boundaries()[0][0], interaction.presence.boundaries()[-1][-1])} "
+                                     f"and presence {(infected.presence.boundaries()[0][0], infected.presence.boundaries()[-1][-1])}.")
 
 
     def monte_carlo_diameter(self) -> bool:

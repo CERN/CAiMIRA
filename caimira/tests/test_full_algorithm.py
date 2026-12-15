@@ -15,8 +15,7 @@ from caimira.calculator.models.utils import method_cache
 from caimira.calculator.models.dataclass_utils import replace
 from caimira.calculator.models.models import _VectorizedFloat,Interval,SpecificInterval
 from caimira.calculator.models.monte_carlo.data import (expiration_distributions,
-        expiration_BLO_factors,short_range_expiration_distributions,
-        short_range_distances,virus_distributions,activity_distributions)
+        expiration_BLO_factors,short_range_distances,virus_distributions,activity_distributions)
 
 
 SAMPLE_SIZE = 1_000_000
@@ -502,14 +501,14 @@ def short_range_models_with_exposed1(data_registry) -> typing.Tuple[mc.ShortRang
         mc.ShortRangeModel(
             data_registry = data_registry,
             activity = models.Activity.types['Seated'],
-            expiration = short_range_expiration_distributions(data_registry)['Speaking'],
+            expiration = expiration_distributions(data_registry, short_range=True)['Speaking'],
             presence = interaction_intervals[0],
             distance = 0.854,
         ),
         mc.ShortRangeModel(
             data_registry = data_registry,
             activity = models.Activity.types['Heavy exercise'],
-            expiration = short_range_expiration_distributions(data_registry)['Breathing'],
+            expiration = expiration_distributions(data_registry, short_range=True)['Breathing'],
             presence = interaction_intervals[1],
             distance = 0.854,
         ),
@@ -522,7 +521,7 @@ def short_range_models_with_exposed1_double_activity(data_registry):
     return ((
         mc.ShortRangeModel(
             data_registry = data_registry,
-            expiration = short_range_expiration_distributions(data_registry)['Speaking'],
+            expiration = expiration_distributions(data_registry, short_range=True)['Speaking'],
             activity = models.Activity(inhalation_rate=seated_act.inhalation_rate * 2, 
                                        exhalation_rate=seated_act.exhalation_rate),
             presence = interaction_intervals[0],
@@ -530,7 +529,7 @@ def short_range_models_with_exposed1_double_activity(data_registry):
         ),
         mc.ShortRangeModel(
             data_registry = data_registry,
-            expiration = short_range_expiration_distributions(data_registry)['Breathing'],
+            expiration = expiration_distributions(data_registry, short_range=True)['Breathing'],
             activity = models.Activity(inhalation_rate=heavy_exercise_act.inhalation_rate * 2, 
                                        exhalation_rate=heavy_exercise_act.inhalation_rate),
             presence = interaction_intervals[1],
@@ -561,14 +560,14 @@ def short_range_models_with_exposed2(data_registry) -> typing.Tuple[mc.ShortRang
         mc.ShortRangeModel(
             data_registry = data_registry,
             activity = activity_distributions(data_registry)['Seated'],
-            expiration = short_range_expiration_distributions(data_registry)['Breathing'],
+            expiration = expiration_distributions(data_registry, short_range=True)['Breathing'],
             presence = interaction_intervals[0],
             distance = short_range_distances(data_registry),
         ),
         mc.ShortRangeModel(
             data_registry = data_registry,
             activity = activity_distributions(data_registry)['Seated'],
-            expiration = short_range_expiration_distributions(data_registry)['Speaking'],
+            expiration = expiration_distributions(data_registry, short_range=True)['Speaking'],
             presence = interaction_intervals[1],
             distance = short_range_distances(data_registry),
         ),
@@ -866,7 +865,7 @@ def test_short_range_exposure_duration(expo_sr_model, data_registry):
     short_range_model = mc.ShortRangeModel(
         data_registry = data_registry,
         activity = models.Activity.types['Seated'],
-        expiration = short_range_expiration_distributions(data_registry)['Speaking'],
+        expiration = expiration_distributions(data_registry, short_range=True)['Speaking'],
         presence = interaction_intervals[0],
         distance = 0.854,
     )

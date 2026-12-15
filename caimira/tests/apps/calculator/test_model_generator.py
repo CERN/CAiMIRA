@@ -21,7 +21,17 @@ def test_model_from_dict(baseline_form_data, data_registry):
 
 def test_dyn_occ_model_from_dict(baseline_occupancy_data, data_registry):
     form = virus_validator.VirusFormData.from_dict(baseline_occupancy_data, data_registry)
+    assert len(form.occupancy["groups"]) == 5
     exposure_model_group = form.build_model()
+    assert len(exposure_model_group.exposure_models) == 3
+    assert all([exposure_model.exposed.identifier == identifier 
+                for exposure_model, identifier in zip(exposure_model_group.exposure_models, ["group_1", "group_2", "group_5"])])
+    assert all([[len(interactions) == n_interactions 
+                for interactions, n_interactions in zip(exposure_model.short_range, [3, 1, 0])]
+                for exposure_model in exposure_model_group.exposure_models])
+    assert all([len(exposure_model.infected_populations) == 4 for exposure_model in exposure_model_group.exposure_models])
+    assert all([infected.identifier == identifier 
+                for infected, identifier in zip(exposure_model_group.exposure_models[0].infected_populations, ["group_1", "group_2", "group_3", "group_4"])])
     assert isinstance(exposure_model_group, models.ExposureModelGroup)
 
 
@@ -892,21 +902,20 @@ def test_population_generation_from_occupancy(baseline_form: virus_validator.Vir
         # Type checks
         for infected_obj in [first_group.infected_populations[i], second_group.infected_populations[i]]:
             assert isinstance(infected_obj, models.InfectedPopulation)
-            assert isinstance(infected_obj.number, models.IntPiecewiseConstant)
-            assert infected_obj.presence is None
+            assert isinstance(infected_obj.number, int)
+            assert isinstance(infected_obj.presence, models.SpecificInterval)
         # Value checks
         assert first_group.infected_populations[i].number == second_group.infected_populations[i].number
         assert first_group.infected_populations[i].presence == second_group.infected_populations[i].presence
-        assert first_group.infected_populations[i].number.interval().boundaries() == second_group.infected_populations[i].number.interval().boundaries()
-        assert first_group.infected_populations[i].number.transition_times == second_group.infected_populations[i].number.transition_times
-        assert first_group.infected_populations[i].number.values == second_group.infected_populations[i].number.values   
+        assert first_group.infected_populations[i].presence.boundaries() == second_group.infected_populations[i].presence.boundaries()
+        assert first_group.infected_populations[i].presence.transition_times() == second_group.infected_populations[i].presence.transition_times()
     
 
     # Value checks
-    assert first_group.infected_populations[0].number.interval().boundaries() == ((9, 12), (13, 17))
-    assert first_group.infected_populations[0].number.transition_times == (9, 12, 13, 17)
-    assert first_group.infected_populations[0].number.values == (2, 0, 2)    
+    assert first_group.infected_populations[0].presence.boundaries() == ((9, 12), (13, 17))
+    assert first_group.infected_populations[0].presence.transition_times() == set((9, 12, 13, 17))
+    assert first_group.infected_populations[0].number == 2  
 
-    assert first_group.infected_populations[1].number.interval().boundaries() == ((9, 10), (11, 12))
-    assert first_group.infected_populations[1].number.transition_times == (9, 10, 11, 12)
-    assert first_group.infected_populations[1].number.values == (1, 0, 1)   
+    assert first_group.infected_populations[1].presence.boundaries() == ((9, 10), (11, 12))
+    assert first_group.infected_populations[1].presence.transition_times() == set((9, 10, 11, 12))
+    assert first_group.infected_populations[1].number == 1   
