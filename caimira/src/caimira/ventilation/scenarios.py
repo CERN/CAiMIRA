@@ -36,7 +36,7 @@ def acl_1(mask_infected: str) -> tuple[ScenarioVar, float, str]:
                 mask=models.Mask.types[mask_infected],
                 host_immunity=0.,
             )
-    pi_max = 0.5
+    pi_max = 0.05
     scenario_name = "ACL-1: " + "Infected " + mask_infected
     return (room, infected, exposed), pi_max, duration, scenario_name
 
