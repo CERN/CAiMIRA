@@ -2,17 +2,139 @@ import typing
 import numpy as np
 import scipy.stats as stats
 import matplotlib.pyplot as plt
+from matplotlib.ticker import FuncFormatter, NullFormatter
 
 import caimira.ventilation.get_models as get_models
 import caimira.ventilation.model_response as model_response
 import caimira.ventilation.find_requirements as find_requirements
 from caimira.ventilation.scenarios import ScenarioVar
 
-figsize_prob = (7,4)
+figsize_prob = (10,6)
 figsize_conc = (10,6)
 titlesize = 16
 fontsize = 14
 ticksize = 12
+
+def plot_pi_new_cases(
+    scenario_func: function,
+    measures: list,
+    air_exch_list: list[float] = list(range(0, 60, 2)),
+    title: str = "",
+    save_to: typing.Optional[str] = None,
+    measure_labels: typing.Optional[list[str]] = None,
+    y_scale: str = "log",        # "log", "sqrt" or "linear"
+    n_sqrt_ticks: int = 6,       # only used for "sqrt"
+    legend_offset: float = -0.22,  # vertical position of the legend below the axes
+    ):
+
+    if measure_labels is None:
+        measure_labels = [str(m) for m in measures]
+
+    fig, ax = plt.subplots(1, 1, figsize=figsize_prob)
+    colors = plt.cm.tab10.colors
+
+    n_exposed_ref = None
+    all_probs = []
+
+    for i, (measure, label) in enumerate(zip(measures, measure_labels)):
+        scenario, lim, _, _ = scenario_func(measure)
+        _, infected, exposed = scenario
+        n_exposed = exposed.number
+
+        if infected.number != 1:
+            print(f"WARNING: Computing expected new cases from {infected.number} infected for {title}.")
+
+        if n_exposed_ref is None:
+            n_exposed_ref = n_exposed
+        elif n_exposed != n_exposed_ref:
+            print(f"Warning: number of exposed differs for '{label}' "
+                  f"({n_exposed} vs {n_exposed_ref}); the right axis uses {n_exposed_ref}.")
+
+        cadr = find_requirements.ACH_to_CADR(air_exch_list, scenario)
+
+        infection_probability = [
+            model_response.calculate_infection_probability(air_exch_values=[air_exch], scenario=scenario)
+            for air_exch in air_exch_list
+        ]
+        all_probs.extend(infection_probability)
+
+        ax.plot(
+            cadr,
+            infection_probability,
+            linewidth=2,
+            color=colors[i % len(colors)],
+            label=label,
+        )
+
+    if y_scale == "log" and lim <= 0:
+        print(f"Skipping limit line P(I) = {lim}: not drawable on a log axis.")
+    else:
+        ax.axhline(y=lim, color="k", linestyle="--", label=f"P(I) = {lim:.1%}")
+
+    pct = FuncFormatter(lambda v, _: f"{v * 100:g}%")
+    cases = FuncFormatter(lambda v, _: f"{v:g}")
+
+    # y scale, set before creating the secondary axis
+    if y_scale == "log":
+        positive = [p for p in all_probs if p > 0] + ([lim] if lim > 0 else [])
+        lo = int(np.floor(np.log10(min(positive))))
+        hi = int(np.ceil(np.log10(max(positive))))
+        ax.set_yscale("log")
+        ax.set_ylim(10.0 ** lo, 10.0 ** hi)
+        ax.set_yticks(10.0 ** np.arange(lo, hi + 1))      # one tick per decade = evenly spaced
+        ax.yaxis.set_major_formatter(pct)
+        ax.yaxis.set_minor_formatter(NullFormatter())
+    elif y_scale == "sqrt":
+        ymax = max(max(all_probs), lim) * 1.05
+        ax.set_yscale(
+            "function",
+            functions=(lambda y: np.sqrt(np.clip(y, 0, None)), lambda y: np.square(y)),
+        )
+        ax.set_ylim(0, ymax)
+        ticks = ymax * np.linspace(0, 1, n_sqrt_ticks) ** 2   # equal steps in sqrt space
+        ax.set_yticks([float(f"{t:.2g}") for t in ticks])     # rounded to 2 significant digits
+        ax.yaxis.set_major_formatter(pct)
+        ax.yaxis.set_minor_formatter(NullFormatter())
+    elif y_scale != "linear":
+        raise ValueError(f"Unknown y_scale: {y_scale}")
+
+    # Axes
+    ax.set_xlabel("CADR [L/s/person]", fontsize=fontsize)
+    ax.set_ylabel("Infection probability P(I)", fontsize=fontsize)
+    ax.tick_params(axis="both", labelsize=ticksize)
+    ax.grid(True, linestyle="--", alpha=0.6)
+
+    # Right axis: expected new cases = P(I) * number of exposed (inherits the parent's scale)
+    ax_cases = ax.secondary_yaxis(
+        "right",
+        functions=(lambda p: p * n_exposed_ref, lambda c: c / n_exposed_ref),
+    )
+    ax_cases.set_ylabel("Expected new cases", fontsize=fontsize)
+    ax_cases.tick_params(axis="y", labelsize=ticksize)
+    if y_scale != "linear":
+        ax_cases.yaxis.set_major_formatter(cases)
+        ax_cases.yaxis.set_minor_formatter(NullFormatter())
+
+    # Legend underneath the plot, all entries side by side in one row
+    handles, labels = ax.get_legend_handles_labels()
+    ax.legend(
+        handles,
+        labels,
+        loc="upper center",
+        bbox_to_anchor=(0.5, legend_offset),
+        ncol=len(handles),
+        fontsize=fontsize,
+        frameon=False,
+        columnspacing=1.2,
+        handlelength=1.5,
+    )
+
+    ax.set_title(title, fontsize=titlesize)
+    fig.tight_layout()
+
+    if save_to:
+        fig.savefig(save_to, bbox_inches="tight")   # keeps the legend from being cropped
+    plt.show()
 
 def plot_probabilities(
     scenario: ScenarioVar,
