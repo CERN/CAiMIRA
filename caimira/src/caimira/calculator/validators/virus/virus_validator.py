@@ -273,23 +273,16 @@ class VirusFormData(FormData):
             )
             virus = virus_distributions(self.data_registry)[self.virus_type]
             infected_population: models.InfectedPopulation = self.infected_population(virus)
-            short_range = defaultdict(list)
+            exposed_population = self.exposed_population()
 
             # If not occupancy, there is only one population which has all the interactions
             # so we do not check the (assumed redundant) populations labels
             if self.short_range_option == "short_range_yes":
-                sr_models: typing.Tuple[typing.Tuple[models.ShortRangeModel, ...], ...] = tuple(
-                    tuple(
-                        self._build_short_range_model(interaction)
-                        for interaction in self.short_range_interactions
-                    ),
-                )
+                sr_models = self.short_range_of_exposed()
             else:
                 sr_models = ((),)
                 
             # Legacy usage - occupancy input is not defined (default empty dict)
-            exposed_population = self.exposed_population()
-            short_range_tuple = tuple(item for sublist in short_range.values() for item in sublist)
             return mc.ExposureModelGroup(
                 data_registry=self.data_registry,
                 exposure_models = (mc.ExposureModel(
@@ -304,7 +297,7 @@ class VirusFormData(FormData):
                     exposed=exposed_population,
                     geographical_data=geographical_data,
                     exposed_to_short_range=self.short_range_occupants,
-                    short_range=(short_range_tuple,),
+                    short_range=sr_models,
                 ),)
             ).build_model(sample_size)
         
@@ -323,17 +316,8 @@ class VirusFormData(FormData):
                 exposed_population = self.exposed_population(dynamic_group)
                 if not exposed_population:
                     continue
-
                 if self.short_range_option == "short_range_yes":
-                    sr_models: typing.Tuple[typing.Tuple[models.ShortRangeModel, ...], ...] = tuple(
-                        tuple(
-                            self._build_short_range_model(interaction)
-                            for interaction in self.short_range_interactions
-                            if interaction["infected_id"] == infected_population.identifier
-                            and interaction["exposed_id"] == exposed_population.identifier
-                        )
-                        for infected_population in infected_populations
-                    )
+                    sr_models = self.short_range_of_exposed(exposed_population.identifier, infected_populations)
                 else:
                     sr_models = ((),)*len(infected_populations)
 
@@ -361,6 +345,22 @@ class VirusFormData(FormData):
                 data_registry=self.data_registry,
                 exposure_models=tuple(exposure_models)
                 ).build_model(sample_size)
+
+    def short_range_of_exposed(self, exposed_id: typing.Optional = None, infected_populations: typing.Optional = None) -> typing.Tuple[typing.Tuple[models.ShortRangeModel, ...], ...]:
+        if not self.occupancy:
+            return (tuple(
+                self._build_short_range_model(interaction)
+                for interaction in self.short_range_interactions
+            ),)
+        return tuple(
+            tuple(
+                self._build_short_range_model(interaction)
+                for interaction in self.short_range_interactions
+                if interaction["infected_id"] == infected_population.identifier
+                and interaction["exposed_id"] == exposed_id
+            )
+            for infected_population in infected_populations
+        )
 
     def _build_short_range_model(self, interaction) -> mc.ShortRangeModel:
         activity_type = interaction['activity_type']
