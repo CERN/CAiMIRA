@@ -31,7 +31,7 @@ Their emission rate per unit diameter of infectious virus is
 
 $$
 \begin{equation*}
-\mathrm{vR}(D)= {\mathrm{BR}}_{\mathrm{k}} \cdot \mathrm{vl_{inf}} \cdot f_{\mathrm{inf}} \cdot E_c(D)
+\mathrm{vR}(D)= {\mathrm{BR}}_{\mathrm{k}} \cdot \mathrm{vl_{inf}} \cdot f_{\mathrm{inf}} \cdot E_c(D),
 \end{equation*}
 $$
 
@@ -44,7 +44,7 @@ $$
 E_{c}(D) =
 \begin{cases} 
 (1 − η_\mathrm{out}) \cdot V_p(D) \cdot N_p(D)  \hspace{9.5mm} \mathrm{if} \quad η_\mathrm{out} \sim \mathrm{Uniform}\\
-(1 − η_\mathrm{out}(D)) \cdot  V_p(D) \cdot N_p(D)  \quad  \mathrm{else}
+(1 − η_\mathrm{out}(D)) \cdot  V_p(D) \cdot N_p(D)  \quad  \mathrm{else},
 \end{cases}
 $$
 
@@ -53,7 +53,7 @@ For an expiratory activity $j \in \{\mathrm{Breathing}, \mathrm{Speaking}, \math
 
 $$
 \begin{equation*}
-N_{p}(D)=\sum_{\forall j} a_j \cdot \sum_{i \in \{\mathrm{B},\mathrm{L},\mathrm{O}\}} f_{j, i} \cdot c_{n,i} \cdot \left[\frac{1}{D\sqrt{2 \pi} \sigma_{D,i}} e^{-\frac{(\ln D -\mu_{D,i})^2}{2 (\sigma_{D,i})^2}}\right]
+N_{p}(D)=\sum_{\forall j} a_j \cdot \sum_{i \in \{\mathrm{B},\mathrm{L},\mathrm{O}\}} f_{j, i} \cdot c_{n,i} \cdot \left[\frac{1}{D\sqrt{2 \pi} \sigma_{D,i}} e^{-\frac{(\ln D -\mu_{D,i})^2}{2 (\sigma_{D,i})^2}}\right],
 \end{equation*}
 $$
 
@@ -76,7 +76,7 @@ In that case, one may compute
 
 $$
 \begin{equation*}
-\mathrm{vR}^{total} = \int_{D_{\mathrm{min}}}^{D_{\mathrm{max}}} {\mathrm{BR}}_{\mathrm{k}} \cdot \mathrm{vl_{inf}} \cdot f_{\mathrm{inf}} \cdot E_c(D) \;\ \mathrm{d}D = {\mathrm{BR}}_{\mathrm{k}} \cdot \mathrm{vl_{inf}} \cdot f_{\mathrm{inf}} \cdot E_{c}^{\mathrm{total}}
+\mathrm{vR}^{total} = \int_{D_{\mathrm{min}}}^{D_{\mathrm{max}}} {\mathrm{BR}}_{\mathrm{k}} \cdot \mathrm{vl_{inf}} \cdot f_{\mathrm{inf}} \cdot E_c(D) \;\ \mathrm{d}D = {\mathrm{BR}}_{\mathrm{k}} \cdot \mathrm{vl_{inf}} \cdot f_{\mathrm{inf}} \cdot E_{c}^{\mathrm{total}},
 \end{equation*}
 $$
 
@@ -84,7 +84,7 @@ for
 
 $$
 \begin{equation*}
-E_{c}^{\mathrm{total}} = \int_{D_{\mathrm{min}}}^{D_{\mathrm{max}}} E_c(D) \;\ \mathrm{d}D 
+E_{c}^{\mathrm{total}} = \int_{D_{\mathrm{min}}}^{D_{\mathrm{max}}} E_c(D) \;\ \mathrm{d}D,
 \end{equation*}
 $$
 
@@ -97,7 +97,7 @@ The expected value of $\mathrm{vR}^{total}$ can be obtained by averaging over Mo
 
 $$
 \begin{equation*}
-\mathrm{p}_D(D)=\frac{N_p(D)}{c_n}=\sum_{i \in I(j)} \frac{c_{n,i}}{c_n}\left[\frac{1}{D\sqrt{2 \pi} \sigma_{D_i}} e^{-\frac{(\ln D -\mu_{D_i})^2}{2 (\sigma_{D_i})^2}}\right]
+\mathrm{p}_D(D)=\frac{N_p(D)}{c_n}=\sum_{i \in I(j)} \frac{c_{n,i}}{c_n}\left[\frac{1}{D\sqrt{2 \pi} \sigma_{D_i}} e^{-\frac{(\ln D -\mu_{D_i})^2}{2 (\sigma_{D_i})^2}}\right],
 \end{equation*}
 $$
 
@@ -207,7 +207,7 @@ Taking the expected value $E_{\mathrm{rv}}$ over all these random variables, we 
 
 $$
 \begin{equation*}
-E_{\mathrm{rv}}[\mathrm{vR}^{total}] = E_{\mathrm{rv}}\left[E_D\left[\frac{\mathrm{vR}(D)}{\mathrm{p}_D(D)}\right]\right]
+E_{\mathrm{rv}}[\mathrm{vR}^{total}] = E_{\mathrm{rv}}\left[E_D\left[\frac{\mathrm{vR}(D)}{\mathrm{p}_D(D)}\right]\right],
 \end{equation*}
 $$
 
@@ -226,7 +226,7 @@ E_{\mathrm{rv}}[\mathrm{vR}^{total}]
 &= E_D\left[V_p(D) \cdot c_n\right] \cdot E_{\mathrm{rv}}\left[{\mathrm{BR}}_{\mathrm{k}} \cdot \mathrm{vl_{inf}} \cdot f_{\mathrm{inf}} \cdot (1 − η_\mathrm{out})\right]\\
 &\quad + E\left[V_p(D) \cdot c_n \cdot {\mathrm{BR}}_{\mathrm{k}} \cdot \mathrm{vl_{inf}} \cdot f_{\mathrm{inf}} \cdot (1 − η_\mathrm{out})\right] - E_D\left[V_p(D) \cdot c_n\right] \cdot E_{\mathrm{rv}}\left[{\mathrm{BR}}_{\mathrm{k}} \cdot \mathrm{vl_{inf}} \cdot f_{\mathrm{inf}} \cdot (1 − η_\mathrm{out})\right]\\
 &=E\left[V_p(D) \cdot c_n \cdot {\mathrm{BR}}_{\mathrm{k}} \cdot \mathrm{vl_{inf}} \cdot f_{\mathrm{inf}} \cdot (1 − η_\mathrm{out})\right]\\
-&=E\left[\frac{\mathrm{vR}(D)}{\mathrm{p}_D(D)}\right]
+&=E\left[\frac{\mathrm{vR}(D)}{\mathrm{p}_D(D)}\right].
 \end{align*}
 $$
 
@@ -261,7 +261,7 @@ The viral **viral removal rate** [$\text{h}^{-1}$] is given by
 $$
 \begin{equation*}
 \lambda_{\mathrm{vRR}}(t,D) = \lambda_{\mathrm{ACH}}(t)+\lambda_{\mathrm{bio}}+\lambda_{\mathrm{dep}}(D)
-\end{equation*}
+\end{equation*},
 $$
 
 where $\lambda_{\mathrm{ACH}}(t)$ is the air exchange per hour, $\lambda_{\mathrm{bio}}$ is the biological decay, and $\lambda_{\mathrm{dep}}(D)$ is the particle deposition per hour. 
@@ -275,7 +275,7 @@ The biological decay is
 
 $$
 \begin{equation*}
-\lambda_{\mathrm{bio}} = \frac{\ln(2)}{t_{\frac{1}{2}}}
+\lambda_{\mathrm{bio}} = \frac{\ln(2)}{t_{\frac{1}{2}}},
 \end{equation*}
 $$
 
@@ -285,7 +285,7 @@ Finally, the particle deposition is computed as
 
 $$
 \begin{equation*}
-\lambda_{\mathrm{dep}}(D) = \frac{3600}{h_{inf}} \cdot v(D)
+\lambda_{\mathrm{dep}}(D) = \frac{3600}{h_{inf}} \cdot v(D),
 \end{equation*}
 $$
 
@@ -293,7 +293,7 @@ where $h_{inf}$ is the initial hight of the particle (set to $1.5$ as the hight 
 
 $$
 \begin{equation*}
-v(D) = 1.88 \cdot 10^{-4} \cdot \Big(\frac{D \cdot f_\mathrm{evp}}{2.5} \Big)^2
+v(D) = 1.88 \cdot 10^{-4} \cdot \Big(\frac{D \cdot f_\mathrm{evp}}{2.5} \Big)^2,
 \end{equation*}
 $$
 
@@ -306,7 +306,7 @@ $$
 \begin{equation*}
 \lambda_{\mathrm{vRR}}(t)^{\mathrm{total}}
 = \int_{D_{\mathrm{min}}}^{D_{\mathrm{max}}} \lambda_{\mathrm{vRR}}(t,D) \cdot C(t, D) \;\ \mathrm{d}D 
-\approx \frac{1}{S_D}\sum_{i=1}^{S_D} \frac{\lambda_{\mathrm{vRR}}(t,D_i) \cdot C(t, D_i)}{\mathrm{p}_D(D_i)}
+\approx \frac{1}{S_D}\sum_{i=1}^{S_D} \frac{\lambda_{\mathrm{vRR}}(t,D_i) \cdot C(t, D_i)}{\mathrm{p}_D(D_i)},
 \end{equation*}
 $$
 
@@ -352,14 +352,14 @@ Clearly
 
 $$
 \begin{equation*}
-\frac{1}{\frac{\sum_{n=1}^{n_p}\mathrm{vR}_n(D)\,N_{\mathrm{inf},n}}{V_r} - \lambda_{vRR}(t, D) \cdot (C_{\mathrm{LR}}(t, D)-C_{\mathrm{min}})}\frac{\partial C_{\mathrm{LR}}(t, D)}{\partial t} =1
+\frac{1}{\frac{\sum_{n=1}^{n_p}\mathrm{vR}_n(D)\,N_{\mathrm{inf},n}}{V_r} - \lambda_{vRR}(t, D) \cdot (C_{\mathrm{LR}}(t, D)-C_{\mathrm{min}})}\frac{\partial C_{\mathrm{LR}}(t, D)}{\partial t} =1.
 \end{equation*}
 $$
 
 Integrating both sides, we get
 $$
 \begin{equation*}
-\frac{\sum_{n=1}^{n_p}\mathrm{vR}_n(D)\,N_{\mathrm{inf},n}}{\lambda_{vRR}(t_i, D)V_r}-(C_{\mathrm{LR}}(t, D)-C_{\mathrm{min}})=K \cdot e^{-\lambda_{vRR}(t_i, D) \cdot t}
+\frac{\sum_{n=1}^{n_p}\mathrm{vR}_n(D)\,N_{\mathrm{inf},n}}{\lambda_{vRR}(t_i, D)V_r}-(C_{\mathrm{LR}}(t, D)-C_{\mathrm{min}})=K \cdot e^{-\lambda_{vRR}(t_i, D) \cdot t},
 \end{equation*}
 $$
 
@@ -384,7 +384,7 @@ Assuming $A_2$ is the constant particular solution, the general solution is
 
 $$
 \begin{equation*}
-C_{\mathrm{LR}}(t, D) = A_2 + C_{\mathrm{LR},h}(t, D) = A_2 + A_1\cdot e^{-\lambda_{vRR}(t_i,D)\cdot t}
+C_{\mathrm{LR}}(t, D) = A_2 + C_{\mathrm{LR},h}(t, D) = A_2 + A_1\cdot e^{-\lambda_{vRR}(t_i,D)\cdot t},
 \end{equation*}
 $$
 
@@ -455,7 +455,7 @@ It follows by induction that
 $$
 \begin{align*}
 C_{\mathrm{LR}}(t, D) 
-&= C_{\mathrm{min}} + \sum_{n=1}^{n_p}C_{\mathrm{LR},n}(t, D)
+&= C_{\mathrm{min}} + \sum_{n=1}^{n_p}C_{\mathrm{LR},n}(t, D),
 \end{align*}
 $$
 holds at all times (for $t \in [t_i, t_{i+1}]$ for all $i$).
@@ -471,7 +471,7 @@ $$
 \begin{align*}
 C_{\mathrm{LR},n}(t_{i+1}, D) 
 &= C_{\mathrm{LR},n}(t_i, D) \cdot e^{-\lambda_{vRR}(t_i,D)\cdot (t_{i+1}-t_i)}
-+ \frac{\mathrm{vR}_n(D)\,N_{\mathrm{inf},n}}{\lambda_{vRR}(t_i,D)\,V_r} (1-e^{-\lambda_{vRR}(t_i,D)\cdot (t_{i+1}-t_i)}).
++ \frac{\mathrm{vR}_n(D)\,N_{\mathrm{inf},n}}{\lambda_{vRR}(t_i,D)\,V_r} (1-e^{-\lambda_{vRR}(t_i,D)\cdot (t_{i+1}-t_i)}),
 \end{align*}
 $$
 
@@ -485,7 +485,7 @@ C_{\mathrm{LR},n}(t_{i}, D)
 \cdot e^{-\sum_{j=0}^{i-1}\lambda_{vRR}(t_j,D)\cdot (t_{j+1}-t_j)}
 +\mathrm{vR}_n(D) \cdot \sum_{m=0}^{i-1}\frac{N_{\mathrm{inf},n}}{\lambda_{vRR}(t_m,D)\,V_r}
 \cdot (1- e^{-\lambda_{vRR}(t_m,D)\cdot (t_{m+1}-t_m)}) 
-\cdot e^{-\sum_{j=m+1}^{i-1}\lambda_{vRR}(t_j,D)\cdot (t_{j+1}-t_j)}
+\cdot e^{-\sum_{j=m+1}^{i-1}\lambda_{vRR}(t_j,D)\cdot (t_{j+1}-t_j)}.
 \end{equation*}
 $$
 
@@ -496,7 +496,7 @@ $$
 C_{\mathrm{LR},n}(t_{i}, D)
 =\mathrm{vR}_n(D) \cdot \sum_{m=0}^{i-1}\frac{N_{\mathrm{inf},n}}{\lambda_{vRR}(t_m,D)\,V_r}
 \cdot (1- e^{-\lambda_{vRR}(t_m,D)\cdot (t_{m+1}-t_m)}) 
-\cdot e^{-\sum_{j=m+1}^{i-1}\lambda_{vRR}(t_j,D)\cdot (t_{j+1}-t_j)}
+\cdot e^{-\sum_{j=m+1}^{i-1}\lambda_{vRR}(t_j,D)\cdot (t_{j+1}-t_j)},
 \end{equation*}
 $$
 
@@ -545,7 +545,7 @@ $$
 \begin{align*}
 C_{\mathrm{LR}}^{\mathrm{total}}(t)
 &= C_{\mathrm{min}}+\int_{D_{\mathrm{min}}}^{D_{\mathrm{max}}} \sum_{n=1}^{n_p}C_{\mathrm{LR},n}(t, D) \;\ \mathrm{d}D \\
-&= C_{\mathrm{min}}+\sum_{n=1}^{n_p}C_{\mathrm{LR},n}^{\mathrm{total}}(t)
+&= C_{\mathrm{min}}+\sum_{n=1}^{n_p}C_{\mathrm{LR},n}^{\mathrm{total}}(t),
 \end{align*}
 $$
 
@@ -603,7 +603,7 @@ The initial concentration of virions at the mouth/nose outlet during exhalation 
 
 $$
 \begin{equation*}
-C_{0, \mathrm{SR}}(D) = \mathrm{vl_{inf}} \cdot f_{\mathrm{inf}} \cdot E_c(D)
+C_{0, \mathrm{SR}}(D) = \mathrm{vl_{inf}} \cdot f_{\mathrm{inf}} \cdot E_c(D),
 \end{equation*}
 $$
 
@@ -631,7 +631,7 @@ C_{\mathrm{SR}}^{\mathrm{total}}(t)
 &= \int_{D_\mathrm{min}}^{D_\mathrm{max}} C_{\mathrm{SR}}(t, D) \;\ \mathrm{d}D \\
 &= \int_{D_\mathrm{min}}^{D_\mathrm{max}} C_{\mathrm{LR}} (t, D) + \frac{1}{S({x})} \cdot (C_{0, \mathrm{SR}}(D) - C_{\mathrm{LR}}(t, D)) \;\ \mathrm{d}D \\
 &\approx \int_{0}^{100\mathrm{μm}} \left(\frac{C_{\mathrm{LR}}(t, D)}{\mathrm{p}_{\mathrm{LR},D}(D)} + \frac{1}{S({x})} \left( \frac{C_{0, \mathrm{SR}}(D) }{\mathrm{p}_{\mathrm{SR},D}(D)} -\frac{C_{\mathrm{LR}}(t, D)}{\mathrm{p}_{\mathrm{LR},D}(D)}\right)\right) \mathrm{p}_{\mathrm{SR},D}(D) \;\ \mathrm{d}D \\
-&\approx \sum_{i=1}^{S_D} \frac{C_{\mathrm{LR}}(t, D_i)}{\mathrm{p}_{\mathrm{LR},D}(D_i)} + \frac{1}{S({x})} \left( \frac{C_{0, \mathrm{SR}}(D_i) }{\mathrm{p}_{\mathrm{SR},D}(D_i)} -\frac{C_{\mathrm{LR}}(t, D_i)}{\mathrm{p}_{\mathrm{LR},D}(D_i)}\right) 
+&\approx \sum_{i=1}^{S_D} \frac{C_{\mathrm{LR}}(t, D_i)}{\mathrm{p}_{\mathrm{LR},D}(D_i)} + \frac{1}{S({x})} \left( \frac{C_{0, \mathrm{SR}}(D_i) }{\mathrm{p}_{\mathrm{SR},D}(D_i)} -\frac{C_{\mathrm{LR}}(t, D_i)}{\mathrm{p}_{\mathrm{LR},D}(D_i)}\right),
 \end{align*}
 $$
 
@@ -791,9 +791,9 @@ $$
     (t_m-t_0) \cdot \int_{\mathrm{D_{min}}}^{\mathrm{D_{max}}} C_{\mathrm{min}}(D) \cdot f_{\mathrm{dep}}(D) \;\ \mathrm{d}D
     + \sum_{n=1}^{n_p}\int_{\mathrm{D_{min}}}^{\mathrm{D_{max}}} \int_{t_0}^{t_m} C_{\mathrm{LR},n}(t, D) \;\ {d}t \cdot f_{\mathrm{dep}}(D) \;\ \mathrm{d}D \\
     &\quad + \sum_{j=1}^{n_\mathrm{SR}} \frac{1}{S_j({x})} \cdot \Big( (t_{m_j}-t_{0_j}) \cdot \int_{\mathrm{D_{min}}}^{\mathrm{D_{max}}} C_{0, \mathrm{SR},j}(D) \cdot f_{\mathrm{dep}}(D) \;\ \mathrm{d}D
-    - (t_{m_j}-t_{0_j}) \cdot \int_{\mathrm{D_{min}}}^{\mathrm{D_{max}}} C_{\mathrm{min}}(D) \cdot f_{\mathrm{dep}}(D) \;\ \mathrm{d}D -
-    \sum_{n=1}^{n_p}\int_{\mathrm{D_{min}}}^{\mathrm{D_{max}}} \int_{t_{0_j}}^{t_{m_j}} C_{\mathrm{LR},n}(t, D) \;\ \mathrm{d}t \cdot f_{\mathrm{dep}}(D)  \;\ \mathrm{d}D \Big) 
-\Big]\\
+    - (t_{m_j}-t_{0_j}) \cdot \int_{\mathrm{D_{min}}}^{\mathrm{D_{max}}} C_{\mathrm{min}}(D) \cdot f_{\mathrm{dep}}(D) \;\ \mathrm{d}D \\
+    &\quad\quad\quad\quad\quad\quad\quad\quad- \sum_{n=1}^{n_p}\int_{\mathrm{D_{min}}}^{\mathrm{D_{max}}} \int_{t_{0_j}}^{t_{m_j}} C_{\mathrm{LR},n}(t, D) \;\ \mathrm{d}t \cdot f_{\mathrm{dep}}(D)  \;\ \mathrm{d}D \Big) 
+\Big],
 \end{align*}
 $$
 
@@ -811,9 +811,8 @@ Thus,
 
 $$
 \begin{align*}
-\int_{\mathrm{D_{min}}}^{\mathrm{D_{max}}} \int_{t_{0}}^{t_{m}} C_{\mathrm{LR},n}(t, D) \;\ \mathrm{d}t \cdot f_{\mathrm{dep}}(D)  \;\ \mathrm{d}D
-&=\int_{\mathrm{D_{min}}}^{\mathrm{D_{max}}} \int_{t_{0}}^{t_{m}} \frac{C_{\mathrm{LR},n}(t, D)}{\mathrm{vR}_n(D)} \cdot \frac{\mathrm{vR}_n(D)}{E_{c,n}(D)}\cdot \frac{E_{c,n}(D)}{\mathrm{p}_{D,n}(D)} \;\ \mathrm{d}t \cdot f_{\mathrm{dep}}(D) \cdot \mathrm{p}_{D,n}(D) \;\ \mathrm{d}D \\
-&={\mathrm{BR}}_{\mathrm{k},n} \cdot \mathrm{vl}_{\mathrm{inf}} \cdot f_{\mathrm{inf},n} \cdot \int_{\mathrm{D_{min}}}^{\mathrm{D_{max}}} \int_{t_{0}}^{t_{m}} \frac{C_{\mathrm{LR},n}(t, D)}{\mathrm{vR}_n(D)} \;\ \mathrm{d}t \cdot (1 − η_{\mathrm{out},n}(D)) \cdot  V_p(D) \cdot c_{n,n} \cdot f_{\mathrm{dep}}(D) \cdot \mathrm{p}_{D,n}(D)\;\ \mathrm{d}D \\
+\int_{\mathrm{D_{min}}}^{\mathrm{D_{max}}} \int_{t_{0}}^{t_{m}} C_{\mathrm{LR},n}(t, D) \;\ \mathrm{d}t \cdot f_{\mathrm{dep}}(D)  \;\ \mathrm{d}D=\int_{\mathrm{D_{min}}}^{\mathrm{D_{max}}} \int_{t_{0}}^{t_{m}} \frac{C_{\mathrm{LR},n}(t, D)}{\mathrm{vR}_n(D)} \cdot \frac{\mathrm{vR}_n(D)}{E_{c,n}(D)}\cdot \frac{E_{c,n}(D)}{\mathrm{p}_{D,n}(D)} \;\ \mathrm{d}t \cdot f_{\mathrm{dep}}(D) \cdot \mathrm{p}_{D,n}(D) \;\ \mathrm{d}D \\
+={\mathrm{BR}}_{\mathrm{k},n} \cdot \mathrm{vl}_{\mathrm{inf}} \cdot f_{\mathrm{inf},n} \cdot \int_{\mathrm{D_{min}}}^{\mathrm{D_{max}}} \int_{t_{0}}^{t_{m}} \frac{C_{\mathrm{LR},n}(t, D)}{\mathrm{vR}_n(D)} \;\ \mathrm{d}t \cdot (1 − η_{\mathrm{out},n}(D)) \cdot  V_p(D) \cdot c_{n,n} \cdot f_{\mathrm{dep}}(D) \cdot \mathrm{p}_{D,n}(D)\;\ \mathrm{d}D.
 \end{align*}
 $$
 
@@ -825,7 +824,7 @@ $$
 &=\sum_{i=0}^{m-1} \int_{t_i}^{t_{i+1}} \frac{C_{\mathrm{LR},n}(t_i, D)}{\mathrm{vR}_n(D)} \cdot e^{-\lambda_{vRR}(t_i,D)\cdot (t-t_i)} 
 + \frac{N_{\mathrm{inf},n}}{\lambda_{vRR}(t_i,D)\,V_r} (1-e^{-\lambda_{vRR}(t_i,D)\cdot (t-t_i)}) \;\ \mathrm{d}t \\
 &=\sum_{i=0}^{m-1} \frac{N_{\mathrm{inf},n}}{\lambda_{vRR}(t_i,D)\,V_r} \cdot (t_{i+1}-t_i) + 
-\Big( \frac{N_{\mathrm{inf},n}}{\lambda_{vRR}(t_i,D)\,V_r}  - \frac{C_{\mathrm{LR},n}(t_i, D)}{\mathrm{vR}_n(D)}\Big) \cdot \frac{e^{-\lambda_{vRR}(t_i,D)\cdot (t_{i+1}-t_i)}}{\lambda_{vRR}(t_i,D)}.\\
+\Big( \frac{N_{\mathrm{inf},n}}{\lambda_{vRR}(t_i,D)\,V_r}  - \frac{C_{\mathrm{LR},n}(t_i, D)}{\mathrm{vR}_n(D)}\Big) \cdot \frac{e^{-\lambda_{vRR}(t_i,D)\cdot (t_{i+1}-t_i)}}{\lambda_{vRR}(t_i,D)}.
 \end{align*}
 $$
 
@@ -834,7 +833,7 @@ Similarly,
 $$
 \begin{align*}
 \int_{\mathrm{D_{min}}}^{\mathrm{D_{max}}} \int_{t_{0_j}}^{t_{m_j}} C_{\mathrm{LR},n}(t, D) \;\ \mathrm{d}t \cdot f_{\mathrm{dep}}(D)  \;\ \mathrm{d}D
-&={\mathrm{BR}}_{\mathrm{k},n} \cdot \mathrm{vl}_{\mathrm{inf}} \cdot f_{\mathrm{inf},n} \cdot \int_{\mathrm{D_{min}}}^{\mathrm{D_{max}}} \int_{t_{0_j}}^{t_{m_j}} \frac{C_{\mathrm{LR},n}(t, D)}{\mathrm{vR}_n(D)} \;\ \mathrm{d}t \cdot (1 − η_{\mathrm{out},n}(D)) \cdot  V_p(D) \cdot c_{n,n} \cdot f_{\mathrm{dep}}(D) \cdot \mathrm{p}_{D,n}(D)\;\ \mathrm{d}D \\
+&={\mathrm{BR}}_{\mathrm{k},n} \cdot \mathrm{vl}_{\mathrm{inf}} \cdot f_{\mathrm{inf},n} \cdot \int_{\mathrm{D_{min}}}^{\mathrm{D_{max}}} \int_{t_{0_j}}^{t_{m_j}} \frac{C_{\mathrm{LR},n}(t, D)}{\mathrm{vR}_n(D)} \;\ \mathrm{d}t \cdot (1 − η_{\mathrm{out},n}(D)) \cdot  V_p(D) \cdot c_{n,n} \cdot f_{\mathrm{dep}}(D) \cdot \mathrm{p}_{D,n}(D)\;\ \mathrm{d}D,
 \end{align*}
 $$
 
@@ -855,7 +854,7 @@ $$
 \begin{align*}
 \int_{\mathrm{D_{min}}}^{\mathrm{D_{max}}} C_{0, \mathrm{SR},j}(D) \cdot f_{\mathrm{dep}}(D) \;\ \mathrm{d}D
 &= \int_{\mathrm{D_{min}}}^{\mathrm{D_{max}}} \mathrm{vl}_{\mathrm{inf},j} \cdot f_{\mathrm{inf},j} \cdot E_{c,j}(D) \cdot f_{\mathrm{dep}}(D) \;\ \mathrm{d}D\\
-&= \mathrm{vl}_{\mathrm{inf},j} \cdot f_{\mathrm{inf},j} \cdot \int_{\mathrm{D_{min}}}^{\mathrm{D_{max}}} \frac{E_{c,j}(D)}{\mathrm{p}_{\mathrm{SR},D,j}(D)} \cdot f_{\mathrm{dep}}(D) \cdot \mathrm{p}_{\mathrm{SR},D,j}(D) \;\ \mathrm{d}D\\
+&= \mathrm{vl}_{\mathrm{inf},j} \cdot f_{\mathrm{inf},j} \cdot \int_{\mathrm{D_{min}}}^{\mathrm{D_{max}}} \frac{E_{c,j}(D)}{\mathrm{p}_{\mathrm{SR},D,j}(D)} \cdot f_{\mathrm{dep}}(D) \cdot \mathrm{p}_{\mathrm{SR},D,j}(D) \;\ \mathrm{d}D,
 \end{align*}
 $$
 
@@ -907,13 +906,13 @@ Mathematically speaking, assuming deterministic exposure means we know the value
 To simplify the computations, we set
 $$
 \begin{equation*}
-P_e^*(I_e)=P(I_e \mid \mathbf{X})
+P_e^*(I_e)=P(I_e \mid \mathbf{X}),
 \end{equation*}
 $$
 and
 $$
 \begin{equation*}
-P_\mathrm{tr}^*(I_\mathrm{new} > 0)=P_\mathrm{tr}(I_\mathrm{new} > 0 \mid \mathbf{X})
+P_\mathrm{tr}^*(I_\mathrm{new} > 0)=P_\mathrm{tr}(I_\mathrm{new} > 0 \mid \mathbf{X}).
 \end{equation*}
 $$
 
@@ -963,7 +962,7 @@ and
 
 $$
 \begin{equation*}
-P_{k}(k_e)=\sum_{d_e=k_e}^\infty P_{k|d}(k_e|d_e) \cdot P_{d}(d_e)
+P_{k}(k_e)=\sum_{d_e=k_e}^\infty P_{k|d}(k_e|d_e) \cdot P_{d}(d_e),
 \end{equation*}
 $$
 
@@ -996,7 +995,7 @@ P_e^1(I_e)
 &=\sum_{k_e=k_{\mathrm{min}}}^\infty \sum_{d_e=k_e}^\infty P_{k|d}(k_e|d_e) \cdot P_{d}(d_e) \\
 &=\sum_{k_e=k_{\mathrm{min}}}^\infty \sum_{d_e=k_e}^\infty \frac{(d_e)!(r)^{k_e}(1-r)^{d_e-k_e}}{(d_e-k_e)!(k_e)!} \cdot \frac{(\mathrm{vD}_e^\mathrm{total})^{d_e} \cdot e^{-\mathrm{vD}_e^\mathrm{total}}}{(d_e)!} \\
 &=\sum_{k_e=k_{\mathrm{min}}}^\infty \frac{(\mathrm{vD}_e^\mathrm{total}\cdot r)^{k_e} \cdot e^{-\mathrm{vD}_e^\mathrm{total}\cdot r}}{(k_e)!} \sum_{d_e=k_e}^\infty \frac{[\mathrm{vD}_e^\mathrm{total} \cdot (1-r)]^{d_e-k_e} \dot e^{-\mathrm{vD}_e^\mathrm{total}\cdot (1-r)}}{(d_e-k_e)!} \\
-&=\sum_{k_e=k_{\mathrm{min}}}^\infty \frac{(\mathrm{vD}_e^\mathrm{total}\cdot r)^{k_e}}{(k_e)!} \cdot e^{-\mathrm{vD}_e^\mathrm{total}\cdot r}
+&=\sum_{k_e=k_{\mathrm{min}}}^\infty \frac{(\mathrm{vD}_e^\mathrm{total}\cdot r)^{k_e}}{(k_e)!} \cdot e^{-\mathrm{vD}_e^\mathrm{total}\cdot r},
 \end{align*}
 $$
 
@@ -1040,7 +1039,7 @@ Using the total probability rule, we see that
 
 $$
 \begin{equation*}
-P_e^*(I_e) = \int_0^\infty \int_0^\infty P_{e}^*(I_e|\mathrm{vD}_e^\mathrm{total},\mathrm{ID}_{50}) \cdot f(\mathrm{vD}_e^\mathrm{total},\mathrm{ID}_{50}) \;\ \mathrm{d}\mathrm{vD}_e^\mathrm{total}\mathrm{d}\mathrm{ID}_{50}
+P_e^*(I_e) = \int_0^\infty \int_0^\infty P_{e}^*(I_e|\mathrm{vD}_e^\mathrm{total},\mathrm{ID}_{50}) \cdot f(\mathrm{vD}_e^\mathrm{total},\mathrm{ID}_{50}) \;\ \mathrm{d}\mathrm{vD}_e^\mathrm{total}\mathrm{d}\mathrm{ID}_{50},
 \end{equation*}
 $$
 
@@ -1088,7 +1087,7 @@ $$
 \begin{align*}
 P_\mathrm{tr}^*(I_\mathrm{new} > 0)
 &=1-P_\mathrm{tr}^*(I_\mathrm{new} = 0)\\
-&=1-\prod_{e=1}^{n_{ep}}(1-P_e^*(I_e))^{N_{exp,e}}
+&=1-\prod_{e=1}^{n_{ep}}(1-P_e^*(I_e))^{N_{exp,e}},
 \end{align*}
 $$
 
@@ -1104,7 +1103,7 @@ Using the total probability rule, the probabilistic individual infection probabi
 
 $$
 \begin{equation*}
-P_e(I_e)=\sum_{\forall \mathbf{X}} P_e^*(I_e)=P(I_e \mid \mathbf{X}) \cdot P_\mathbf{X}(\mathbf{X})
+P_e(I_e)=\sum_{\forall \mathbf{X}} P_e^*(I_e)=P(I_e \mid \mathbf{X}) \cdot P_\mathbf{X}(\mathbf{X}),
 \end{equation*}
 $$
 
@@ -1113,7 +1112,7 @@ If all occupants have the same characteristics (physical activity, expiratory ac
 
 $$
 \begin{equation*}
-P_e(I_e)=\sum_{x=1}^{N_\mathrm{occ}-1} P(I_e \mid X) \cdot P_b(X=x)
+P_e(I_e)=\sum_{x=1}^{N_\mathrm{occ}-1} P(I_e \mid X) \cdot P_b(X=x),
 \end{equation*}
 $$
 
@@ -1123,7 +1122,7 @@ For each $X$, we compute $P(I_e \mid X)$ using `models.ExposureModel.individual_
 To compute $P_b(X=x)$, we define 
 $$
 \begin{equation*}
-p=\frac{\mathrm{number\ of\ circulating\ cases\ in\ region} \cdot \mathrm{ascertainment\ bias}}{\mathrm{total\ population\ in\ region}}
+p=\frac{\mathrm{number\ of\ circulating\ cases\ in\ region} \cdot \mathrm{ascertainment\ bias}}{\mathrm{total\ population\ in\ region}},
 \end{equation*}
 $$
 and let the user set the number of circulating cases in the region, ascertainment bias and total population. 
@@ -1132,7 +1131,7 @@ We assume the probability to have $x$ infected persons at the event with $N_\mat
 
 $$
 \begin{equation*}
-P_b(X=x)=\binom{N_\mathrm{occ}}{x}p^x(1-p)^{N_\mathrm{occ}-x}
+P_b(X=x)=\binom{N_\mathrm{occ}}{x}p^x(1-p)^{N_\mathrm{occ}-x}.
 \end{equation*}
 $$
 
@@ -1156,7 +1155,7 @@ $$
 \begin{align*}
 P_\mathrm{tr}(I_\mathrm{new} > 0)
 &=1-P_\mathrm{tr}(I_\mathrm{new} = 0)\\
-&=1-\prod_{e=1}^{n_{ep}=1}(1-P_e(I_e))^{N_{exp,e}}
+&=1-\prod_{e=1}^{n_{ep}=1}(1-P_e(I_e))^{N_{exp,e}},
 \end{align*}
 $$
 where we had to set the number of exposed populations $n_{ep}$ to one because probabilistic exposure is not currently implemented for dynamic occupancy.
@@ -1169,7 +1168,7 @@ We compute the expected number of new cases in `models.ExposureModel.expected_ne
 The expected new cases resulting from the event is
 $$
 \begin{equation*}
-\sum_{e=1}^{n_{ep}} P_e(I_e) \cdot N_{exp,e}
+\sum_{e=1}^{n_{ep}} P_e(I_e) \cdot N_{exp,e},
 \end{equation*}
 $$
 where $n_{ep}$ is the number of exposed populations, $N_{exp,e}$ is the number of exposed in the $e$-th population of exposed and $P(I_e)$ is the individual infection probability of each exposed in the $e$-th population.
