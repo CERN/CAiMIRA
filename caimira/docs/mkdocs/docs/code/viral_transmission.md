@@ -935,7 +935,7 @@ The exposed becomes infected if $k_e \geq k_{\mathrm{min}}$.
 That is,
 
 $$
-P_e^*(I_e|k_e)
+P_e^1(I_e|k_e)
 \begin{cases} 
 1
 \quad \mathrm{if} \quad k_e \geq k_{\mathrm{min}},\\
@@ -945,34 +945,32 @@ P_e^*(I_e|k_e)
 $$
 
 Note that $k_e$ is *not* the number of attacking virions. 
-Even $k_{\mathrm{min}} = 1$, a single virion attacking may not trigger infection due to immune responses, for example.
+For example, if $k_{\mathrm{min}} = 1$ a single virion attacking may not trigger infection due to immune responses.
 The correct interpretation of $k_e$ is the number of virions that are successful in their attack and contribute to infection. 
-Hence, if $k_e \geq k_{\mathrm{min}}$ infection will per definition occur, explaining the deterministic relation between $I_e$ and $k_e$ above.
-If $k_{\mathrm{min}} > 1$, it means infection will only be triggered by the joint successful attacks of multiple virions. 
+Hence, if $k_e \geq k_{\mathrm{min}}$ infection will occur per definition per definition of the deterministic relation between $I_e$ and $k_e$ above.
+If $k_{\mathrm{min}} > 1$, infection will only be triggered by joint successful attacks of multiple virions. 
 
 
 Using the total probability rule, the individual infection probability for a member of the $e$-th population of exposed is
 
 $$
 \begin{equation*}
-P_e^*(I_e)=\sum_{k_e=1}^\infty P_e^*(I_e|k_e) \cdot P_{k_e}(k_e) = \sum_{k_e=k_{\mathrm{min}}}^\infty P_{k_e}(k_e).
+P_e^1(I_e)=\sum_{k_e=1}^\infty P_e^1(I_e|k_e) \cdot P_{k_e}(k_e) = \sum_{k_e=k_{\mathrm{min}}}^\infty P_{k_e}(k_e),
 \end{equation*}
 $$
 
-We need to connect $k_e$ -- the number of virions contributing to infection -- to the viral dose $\mathrm{vD}_e^\mathrm{{total}}$ deposited in the respiratory tract of the exposed derived in the above sections. 
-First, define $d_e$ as the total number of virions deposited in the respiratory tract of the exposed. 
-$d_e$ is directly related to $\mathrm{vD}_e^\mathrm{{total}}$ -- the two quantities only differ in unit. 
-By definition, $k_e$ is the number of the $d_e$ virions that survive to trigger infection, so $d_e \geq k_e$. $d_e - k_e$ would be the number of virions that are deposited in the exposed but do not survive to trigger infection, for example due to immune responses.
-Using the total probability rule again,
+and 
 
 $$
 \begin{equation*}
-P_{k}(k_e)=\int_{k_e}^\infty P_{k|d}(k_e|d_e) \cdot P_{d}(d_e) \mathrm{d}d_e
+P_{k}(k_e)=\sum_{d_e=k_e}^\infty P_{k|d}(k_e|d_e) \cdot P_{d}(d_e)
 \end{equation*}
 $$
 
+where $d_e$ is the number of virions deposited in the respiratory tract of the exposed. That is, $k_e$ is the number of the $d_e$ virions that survive to trigger infection, so $d_e \geq k_e$. $d_e - k_e$ would be the number of virions that are deposited in the exposed but do not survive to trigger infection, for example due to immune responses.
+
 Following the derivation of Haas et al. <sup>[5](#id10)</sup>, we estimate $P_{k|d}(k_e|d_e)$ assuming that the survival of a single virion to a target organ is independent of the presence of other virions. 
-Let $r$ be the probability of a single virion surviving to infect. 
+Let $r$ be the probability of a single virion surviving and reaching an organ to infect.
 Then, from the binomial theorem,
 
 $$
@@ -981,136 +979,107 @@ P_{k|d}(k_e|d_e) = \frac{(d_e)!(r)^{k_e}(1-r)^{d_e-k_e}}{(d_e-k_e)!(k_e)!}.
 \end{equation*}
 $$
 
-To estimate $P_{d}(d_e)$ we assume that the virions in a droplet/sample are randomly distributed. 
-Then, the Poisson distribution govern the probability of $d_e$ virions being deposited so
+Assuming that the virions in a droplet/sample are randomly distributed, we adopt a Poisson distribution with mean $\mathrm{vD}_e^\mathrm{total}$ to define the probability of $d_e$ virions being deposited in the respiratory tract:
 
 $$
 \begin{equation*}
-P_{d}(d_e) = \frac{(N_e)^{d_e} \cdot e^{-N_e}}{(d_e)!}
+P_{d}(d_e) = \frac{(\mathrm{vD}_e^\mathrm{total})^{d_e} \cdot e^{-\mathrm{vD}_e^\mathrm{total}}}{(d_e)!},
 \end{equation*}
 $$
 
-where $N_e$ is the average number of virions in a dose deposited in the respiratory tract of the $e$-th population.
+where $\mathrm{vD}_e^\mathrm{total}$ is the dose deposited in the respiratory tract of the $e$-th population derived in the above sections.
 Combining the last four equations, the probability that a specific member of the $e$-th population of exposed becomes infected is 
 
 $$
 \begin{align*}
-P_e^*(I_e)
-&=\sum_{k_e=k_{\mathrm{min}}}^\infty \int_{k_e}^\infty P_{k|d}(k_e|d_e) \cdot P_{d}(d_e) \mathrm{d}d_e\\
-&=\sum_{k_e=k_{\mathrm{min}}}^\infty \int_{k_e}^\infty \frac{(d_e)!(r)^{k_e}(1-r)^{d_e-k_e}}{(d_e-k_e)!(k_e)!} \cdot \frac{(N_e)^{d_e} \cdot e^{-N_e}}{(d_e)!} \mathrm{d}d_e\\
-&=\sum_{k_e=k_{\mathrm{min}}}^\infty \frac{(N_e\cdot r)^{k_e} \cdot e^{-N_e\cdot r}}{(k_e)!} \int_{k_e}^\infty \frac{[N_e \cdot (1-r)]^{d_e-k_e} \dot e^{-N_e\cdot (1-r)}}{(d_e-k_e)!} \mathrm{d}d_e\\
-&=\sum_{k_e=k_{\mathrm{min}}}^\infty \frac{(N_e\cdot r)^{k_e}}{(k_e)!} \cdot e^{-N_e\cdot r}
+P_e^1(I_e)
+&=\sum_{k_e=k_{\mathrm{min}}}^\infty \sum_{d_e=k_e}^\infty P_{k|d}(k_e|d_e) \cdot P_{d}(d_e) \\
+&=\sum_{k_e=k_{\mathrm{min}}}^\infty \sum_{d_e=k_e}^\infty \frac{(d_e)!(r)^{k_e}(1-r)^{d_e-k_e}}{(d_e-k_e)!(k_e)!} \cdot \frac{(\mathrm{vD}_e^\mathrm{total})^{d_e} \cdot e^{-\mathrm{vD}_e^\mathrm{total}}}{(d_e)!} \\
+&=\sum_{k_e=k_{\mathrm{min}}}^\infty \frac{(\mathrm{vD}_e^\mathrm{total}\cdot r)^{k_e} \cdot e^{-\mathrm{vD}_e^\mathrm{total}\cdot r}}{(k_e)!} \sum_{d_e=k_e}^\infty \frac{[\mathrm{vD}_e^\mathrm{total} \cdot (1-r)]^{d_e-k_e} \dot e^{-\mathrm{vD}_e^\mathrm{total}\cdot (1-r)}}{(d_e-k_e)!} \\
+&=\sum_{k_e=k_{\mathrm{min}}}^\infty \frac{(\mathrm{vD}_e^\mathrm{total}\cdot r)^{k_e}}{(k_e)!} \cdot e^{-\mathrm{vD}_e^\mathrm{total}\cdot r}
 \end{align*}
 $$
 
-where the final equality follows from the second summation being identical to unity, because it is a Poisson distribution (with variable $d_e-k_e$ and parameter $N_e \cdot (1-r)$) summized over its entire support. 
+where the final equality holds because the second sum is over the entire support of a Poisson distribution (with variable $d_e-k_e$ and parameter $\mathrm{vD}_e^\mathrm{total} \cdot (1-r)$).
 
-Assuming a single virion could be enough to infect, $k_{\mathrm{min}}=1$. 
-By the definition of the exponential function we thereby have  
+Assuming a single virion could be enough to trigger infection, so $k_{\mathrm{min}}=1$. 
+By the definition of the exponential function we then have  
 $$
 \begin{align*}
-P_e^*(I_e)
-&=\sum_{k_e=1}^\infty \frac{(N_e\cdot r)^{k_e}}{(k_e)!} \cdot e^{-N_e\cdot r}\\
-&=\Big[\sum_{k_e=0}^\infty \frac{(N_e\cdot r)^{k_e}}{(k_e)!} \cdot e^{-N_e\cdot r}\Big]-\frac{(N_e\cdot r)^{0}}{(0)!} \cdot e^{-N_e\cdot r}\\
-&=1-e^{-N_e\cdot r}
+P_e^1(I_e)
+&=\sum_{k_e=1}^\infty \frac{(\mathrm{vD}_e^\mathrm{total}\cdot r)^{k_e}}{(k_e)!} \cdot e^{-\mathrm{vD}_e^\mathrm{total}\cdot r}\\
+&=\Big[\sum_{k_e=0}^\infty \frac{(\mathrm{vD}_e^\mathrm{total}\cdot r)^{k_e}}{(k_e)!} \cdot e^{-\mathrm{vD}_e^\mathrm{total}\cdot r}\Big]-\frac{(\mathrm{vD}_e^\mathrm{total}\cdot r)^{0}}{(0)!} \cdot e^{-\mathrm{vD}_e^\mathrm{total}\cdot r}\\
+&=1-e^{-\mathrm{vD}_e^\mathrm{total}\cdot r},
 \end{align*}
 $$
-if we set $0!=1$. 
+using $0!=1$. 
 
 </details>
 
 <br>
 
-In summary, the probability of event $I_e$, denoting the event that a specific individual from the $e$-th exposed population becomes infected, is 
+In summary, the probability of a specific individual from the $e$-th exposed population becoming infected is 
 
 $$
 \begin{equation*}
-P_e^*(I_e)=1-e^{-N_e\cdot r}
+P_e^1(I_e)=1-e^{-\mathrm{vD}_e^\mathrm{total}\cdot r},
 \end{equation*}
 $$
 
-where $N_e$ is the expected number of virions deposited in the respiratory tract of the exposed and $r$ is the probability that a single virion deposited in the respiratory tract of the exposed will survive and reach an organ where it may cause infection.
-
-CAiMIRA does not assume to know $N_e$ and $r$ directly, but we indirectly determine the joint effect of $N_e$ and $r$ through four parameters 
-- $\mathrm{vD}_e^\mathrm{total}$: The viral dose deposited in the respiratory tract of a member of the $e$-th population of exposed, computed as described in the above sections.
+where $\mathrm{vD}_e^\mathrm{total}$ is the dose deposited in the $e$-th population derived in the above sections and $r$ is the probability that a virion survives and reaches an organ to infect.
+We determine $r$ through 
 - $\mathrm{HI}_{\mathrm{exp},e}$: The host immunity of the exposed occupants.
-- $T_\mathrm{VOC}$: The reported increase of transmissibility of a 'variant of concern' (VOC), given by the ratio of basic reproduction numbers between non-VOC strains and the VOC itself <sup>[3](#id8)</sup>.
-- $\mathrm{ID}_{50}$: The (deposited) viral dose of a a non-VOC strain causing $50\%$ of a population with no immunity to become infected.
+- $T_\mathrm{VOC}$: The reported increase of transmissibility of a 'variant of concern' (VOC), given by the ratio of the reproduction numbers of a non-VOC strain and the VOC itself <sup>[3](#id8)</sup>.
+- $\mathrm{ID}_{50}$: The (deposited) viral dose of a non-VOC strain causing $50\%$ of a population with no immunity to become infected.
 
 Note that $\mathrm{vD}_e^\mathrm{total}$ and $\mathrm{HI}_{\mathrm{exp},e}$ depend on which exposed population we are considering. 
-$T_\mathrm{VOC}$ is the same across all populations because the scenario is run assuming one virus variant. 
-$\mathrm{ID}_{50}$ is a random variable sampled from a uniform distribution with constant parameters determined by literature values found for the population at large, and not individually for each population. 
-
-Both $\mathrm{vD}_e^\mathrm{total}$ and $\mathrm{ID}_{50}$ are random variables. 
+$T_\mathrm{VOC}$ and $\mathrm{ID}_{50}$ depend on the virus variant. 
+$\mathrm{ID}_{50}$ is a random variable sampled from a uniform distribution.
 $\mathrm{vD}_e^\mathrm{total}$ is a random variable because it is a function over several random variables, as described in previous sections. 
-Using the total probability rule, we have that
+Using the total probability rule, we see that
 
 $$
 \begin{equation*}
-P_e^*(I_e) = \int_0^\infty \int_0^\infty P_{e'}^*(I_e|\mathrm{vD}_e^\mathrm{total},\mathrm{ID}_{50}) \cdot f(\mathrm{vD}_e^\mathrm{total},\mathrm{ID}_{50}) \;\ \mathrm{d}\mathrm{vD}_e^\mathrm{total}\mathrm{d}\mathrm{ID}_{50}
+P_e^*(I_e) = \int_0^\infty \int_0^\infty P_{e}^*(I_e|\mathrm{vD}_e^\mathrm{total},\mathrm{ID}_{50}) \cdot f(\mathrm{vD}_e^\mathrm{total},\mathrm{ID}_{50}) \;\ \mathrm{d}\mathrm{vD}_e^\mathrm{total}\mathrm{d}\mathrm{ID}_{50}
 \end{equation*}
 $$
 
-where $f(\mathrm{vD}_e^\mathrm{total},\mathrm{ID}_{50})$ is the joiny probability density of $\mathrm{vD}_e^\mathrm{total}$ and $\mathrm{ID}_{50}$, respectively. 
-The integrals are approximated using Monte Carlo integration. 
-
-It remains to derive $P_{e'}^*(I_e|\mathrm{vD}_e^\mathrm{total},\mathrm{ID}_{50})$. 
-Lets first consider a non-VOC strain and a population with no host immunity, so $T_\mathrm{VOC}=1$ and $\mathrm{HI}_{\mathrm{exp},e}=0$. 
-Clearly, the expected number of deposited virions $N_e$ must be linearly related to the viral dose deposited in the respiratory tract $\mathrm{vD}_e^\mathrm{total}$. 
-Let $R$ capture both the conversion factor between $N_e$ and $\mathrm{vD}_e^\mathrm{total}$ and the effect of $r$ so that $N_e\cdot r=R \cdot \mathrm{vD}_e^\mathrm{total}$. 
-Thereby, the exponential dose-response model developed by Haas et al. <sup>[5](#id10)</sup> can be rephrased as 
+where $f(\mathrm{vD}_e^\mathrm{total},\mathrm{ID}_{50})$ is the joint probability density of $\mathrm{vD}_e^\mathrm{total}$ and $\mathrm{ID}_{50}$, respectively. 
+The integrals are approximated using Monte Carlo integration, sampling values from the marginal distribution of $\mathrm{ID}_{50}$ and the random variables in $\mathrm{vD}_e^\mathrm{total}$.
+Finally,
+$$
+\begin{equation*}
+P_{e}(I_e|\mathrm{vD}_e^\mathrm{total},\mathrm{ID}_{50})=P_e^1(I_e)=1-e^{-r \cdot \mathrm{vD}_e^\mathrm{total}}.
+\end{equation*}
+$$
+To determine $r$, consider first a non-VOC strain and a population with no host immunity, so $T_\mathrm{VOC}=1$ and $\mathrm{HI}_{\mathrm{exp},e}=0$. 
+By the definition of $\mathrm{ID}_{50}$, we must have
 
 $$
 \begin{equation*}
-P_{e'}(I_e|\mathrm{vD}_e^\mathrm{total},\mathrm{ID}_{50})=1-e^{-R \cdot \mathrm{vD}_e^\mathrm{total}}
+P_{e}(I_e|\mathrm{vD}_e^\mathrm{total}=\mathrm{ID}_{50},\mathrm{ID}_{50}) = 1-e^{-r \cdot \mathrm{ID}_{50}} = 0.5 \quad \Leftrightarrow \quad r = \frac{\ln{2}}{\mathrm{ID}_{50}},
 \end{equation*}
 $$
 
-We determine $R$ using the definition of $\mathrm{ID}_{50}$, informing us that 
+for $T_\mathrm{VOC}=1$ and $\mathrm{HI}_{\mathrm{exp},e}=0$
+Generally, $T_\mathrm{VOC} \in [0,1]$ with lower values for more infectious strains and $\mathrm{HI}_{\mathrm{exp},e} \in [0,1]$ with higher values for stronger immunity. 
+The success rate of attacking virions $r$ should consequently decrease for higher $T_\mathrm{VOC}$ and for higher $\mathrm{HI}_{\mathrm{exp},e}$, so we set
 
 $$
 \begin{equation*}
-P_{e'}(I_e|\mathrm{vD}_e^\mathrm{total}=\mathrm{ID}_{50},\mathrm{ID}_{50}) = 1-e^{-R \cdot \mathrm{ID}_{50}} = 0.5 \quad \Leftrightarrow \quad R = \frac{\ln{2}}{\mathrm{ID}_{50}}
+r = \frac{\ln{2}\cdot (1-\mathrm{HI}_{\mathrm{exp},e})}{\mathrm{ID}_{50}\cdot  T_\mathrm{VOC}}.
 \end{equation*}
 $$
 
-So for $T_\mathrm{VOC}=1$ and $\mathrm{HI}_{\mathrm{exp},e}=0$
+To conclude, the individual infection probability is computed as
 
 $$
 \begin{equation*}
-P_{e'}(I_e|\mathrm{vD}_e^\mathrm{total},\mathrm{ID}_{50})=1-e^{-\frac{\ln{2} \cdot \mathrm{vD}_e^\mathrm{total}}{\mathrm{ID}_{50}}}.
+P_{e}(I_e|\mathrm{vD}_e^\mathrm{total},\mathrm{ID}_{50})=1-e^{-\frac{\ln{2} \cdot (1-\mathrm{HI}_{\mathrm{exp},e})}{\mathrm{ID}_{50}\cdot  T_\mathrm{VOC}}\cdot \mathrm{vD}_e^\mathrm{total}}.
 \end{equation*}
 $$
 
-Next, we generalize for $T_\mathrm{VOC} \in [0,1]$ and $\mathrm{HI}_{\mathrm{exp},e} \in [0,1]$. 
-Observe that, by the parameter definitions, $T_\mathrm{VOC}$ and $\mathrm{HI}_{\mathrm{exp},e}$ should be connected to $r$ and therefore accounted for inside the exponential. 
-Clearly, the probability of infection should increase with $T_\mathrm{VOC}$ (for more infectious strains) and decrease with $\mathrm{HI}_{\mathrm{exp},e}$ (stronger host immunity). 
-Combining all these observations -- about the structure of the dose-response model and effect and ranges of $T_\mathrm{VOC}$ and $\mathrm{HI}_{\mathrm{exp},e}$ -- we choose to define the individual infection probability conditioned on specific values of $\mathrm{vD}_e^\mathrm{total}$ and $\mathrm{ID}_{50}$ as
-
-$$
-\begin{equation*}
-P_{e'}(I_e|\mathrm{vD}_e^\mathrm{total},\mathrm{ID}_{50})=1-e^{-\frac{\ln{2} \cdot \mathrm{vD}_e^\mathrm{total}}{\mathrm{ID}_{50}} \cdot T_\mathrm{VOC} \cdot \frac{1}{1-\mathrm{HI}_{\mathrm{exp},e}}}.
-\end{equation*}
-$$
-
-This expression is the basis of all the probabilities of infection computed by CAiMIRA. 
-In particular, we estimate the individual infection probability by Monte Carlo integrating over $\mathrm{vD}_e^\mathrm{total}$ and $\mathrm{ID}_{50}$. 
-That is, we draw $S_{\mathrm{rv}}$ samples of $\mathrm{ID}_{50}$ and all the random variables used to compute $\mathrm{vD}_{e}^\mathrm{total}$ from $f(\mathrm{vD}_e^\mathrm{total},\mathrm{ID}_{50})$ to approximate
-
-$$
-\begin{align*}
-P_e^*(I_e) 
-&= \int_0^\infty \int_0^\infty P_{e'}^*(I_e|\mathrm{vD}_e^\mathrm{total},\mathrm{ID}_{50}) \cdot f(\mathrm{vD}_e^\mathrm{total},\mathrm{ID}_{50}) \;\ \mathrm{d}\mathrm{vD}_e^\mathrm{total}\mathrm{d}\mathrm{ID}_{50} \\
-&= E_f[P_{e'}^*(I_e|\mathrm{vD}_e^\mathrm{total},\mathrm{ID}_{50})] \\
-&\approx \sum_{i=1}^{S_{\mathrm{rv}}} P_{e'}^*(I_e|\mathrm{vD}_{e,i}^\mathrm{total},\mathrm{ID}_{50, i})
-\end{align*}
-$$
-
-
-In CAiMIRA, the deterministic individual infection probability is computed by `models.ExposureModel.individual_infection_probability()`. 
-Each `models.ExposureModel` instance is linked to a single exposed population. 
-All members of the exposed population either have the same short-range interactions or no short-range interactions. 
-Therefore, `models.ExposureModel.individual_infection_probability()` includes the option to include or exclude short-range interactions, resulting in two deterministic individual infection probability: one for the exposed with short-range interactions and one for the exposed without short-range interactions.
+This expression is the basis of all the probabilities of infection computed by CAiMIRA, and is computed in `models.ExposureModel.individual_infection_probability()`. 
 
 #### Transmission Probability
 The transmission probability is the probability that the number of new cases $I_{\mathrm{new}}$ is greater than zero, computed as 
@@ -1123,7 +1092,7 @@ P_\mathrm{tr}^*(I_\mathrm{new} > 0)
 \end{align*}
 $$
 
-where $n_{ep}$ is the number of exposed populations, $N_{exp,e}$ is the number of exposed in the $e$-th population of exposed and $P_e^*(I_e)$ is the individual infection probabillity of each exposed in the $e$-th population derived above.
+where $n_{ep}$ is the number of exposed populations, $N_{exp,e}$ is the number of exposed in the $e$-th population of exposed and $P_e^*(I_e)$ is the individual infection probability of each exposed in the $e$-th population derived above.
 
 Currently, the transmission probability is not computed for deterministic exposure in CAiMIRA. 
 Future work will implement the deterministic transmission probability as a method in `models.ExposureModelGroup` by combining results for all exposed populations computed by their respective `models.ExposureModel` instances.
@@ -1167,7 +1136,7 @@ P_b(X=x)=\binom{N_\mathrm{occ}}{x}p^x(1-p)^{N_\mathrm{occ}-x}
 \end{equation*}
 $$
 
-Because the probabilistic infection probability requires several deterministic ininfection probabilities to be computed, computing the probabilistic exposure can be computationally expensive. 
+Because the probabilistic infection probability requires several deterministic infection probabilities to be computed, computing the probabilistic exposure can be computationally expensive. 
 Note that $P_b(X=x)$ becomes smaller for larger $x$ because $p$ is usually small. 
 If $N_\mathrm{occ}>10$ we reduce the computer power required by approximating
 
@@ -1179,7 +1148,7 @@ $$
 
 However, the error of this approximation increases with increasing $N_\mathrm{occ}$, and also with increasing $p$.
 
-The probabilistic individual infection probability for probabilistic exposure is actually not outputed by CAiMIRA, but is used to compute the probabilistic transmission probability in `models.ExposureModel.total_probability_rule()`.
+The probabilistic individual infection probability for probabilistic exposure is actually not outputted by CAiMIRA, but is used to compute the probabilistic transmission probability in `models.ExposureModel.total_probability_rule()`.
 
 #### Transmission Probability
 When using probabilistic exposure, CAiMIRA computes the probabilistic transmission probability defined as
@@ -1203,7 +1172,7 @@ $$
 \sum_{e=1}^{n_{ep}} P_e(I_e) \cdot N_{exp,e}
 \end{equation*}
 $$
-where $n_{ep}$ is the number of exposed populations, $N_{exp,e}$ is the number of exposed in the $e$-th population of exposed and $P(I_e)$ is the individual infection probabillity of each exposed in the $e$-th population.
+where $n_{ep}$ is the number of exposed populations, $N_{exp,e}$ is the number of exposed in the $e$-th population of exposed and $P(I_e)$ is the individual infection probability of each exposed in the $e$-th population.
 
 ### Reproduction Number
 
