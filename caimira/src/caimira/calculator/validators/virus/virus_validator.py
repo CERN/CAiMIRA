@@ -261,7 +261,7 @@ class VirusFormData(FormData):
         return models.Room(volume=volume, inside_temp=models.PiecewiseConstant((0, 24), (inside_temp,)), humidity=humidity) # type: ignore
 
     def build_model(self, sample_size: typing.Optional[int] = None) -> models.ExposureModelGroup:
-        sample_size = sample_size or self.data_registry.monte_carlo['sample_size']
+        sample_size = sample_size or self.data_registry.monte_carlo['sample_size'] # type: ignore
         room: models.Room = self.initialize_room()
         ventilation: models._VentilationBase = self.ventilation()
 
@@ -278,7 +278,10 @@ class VirusFormData(FormData):
             # If not occupancy, there is only one population which has all the interactions
             # so we do not check the (assumed redundant) populations labels
             if self.short_range_option == "short_range_yes":
-                sr_models = self.short_range_of_exposed()
+                sr_models = (tuple(
+                    self._build_short_range_model(interaction)
+                    for interaction in self.short_range_interactions
+                ),)
             else:
                 sr_models = ((),)
                 
@@ -317,9 +320,17 @@ class VirusFormData(FormData):
                 if not exposed_population:
                     continue
                 if self.short_range_option == "short_range_yes":
-                    sr_models = self.short_range_of_exposed(exposed_population.identifier, infected_populations)
+                    sr_models = tuple( # type: ignore
+                        tuple(
+                            self._build_short_range_model(interaction)
+                            for interaction in self.short_range_interactions
+                            if interaction["infected_id"] == infected_population.identifier
+                            and interaction["exposed_id"] == exposed_population.identifier
+                        )
+                        for infected_population in infected_populations
+                    )
                 else:
-                    sr_models = ((),)*len(infected_populations)
+                    sr_models = ((),)*len(infected_populations) # type: ignore
 
                 conc_model = mc.ConcentrationModel(
                     data_registry=self.data_registry,
@@ -346,26 +357,11 @@ class VirusFormData(FormData):
                 exposure_models=tuple(exposure_models)
                 ).build_model(sample_size)
 
-    def short_range_of_exposed(self, exposed_id: typing.Optional = None, infected_populations: typing.Optional = None) -> typing.Tuple[typing.Tuple[models.ShortRangeModel, ...], ...]:
-        if not self.occupancy:
-            return (tuple(
-                self._build_short_range_model(interaction)
-                for interaction in self.short_range_interactions
-            ),)
-        return tuple(
-            tuple(
-                self._build_short_range_model(interaction)
-                for interaction in self.short_range_interactions
-                if interaction["infected_id"] == infected_population.identifier
-                and interaction["exposed_id"] == exposed_id
-            )
-            for infected_population in infected_populations
-        )
-
     def _build_short_range_model(self, interaction) -> mc.ShortRangeModel:
         activity_type = interaction['activity_type']
         activity_defn = self.data_registry.population_scenario_activity[activity_type]['activity']
         expiration_defn = self.data_registry.population_scenario_activity[activity_type]['expiration']
+
         if (activity_type == 'smallmeeting'):
             # Conversation of N people is approximately 1/N% of the time speaking.
             total_people: int = max(infected_occupancy.values) # type: ignore
@@ -389,7 +385,7 @@ class VirusFormData(FormData):
         Builds a CO2 model that considers the type of
         activity and data from the defined population groups.
         """
-        sample_size = sample_size or self.data_registry.monte_carlo['sample_size']
+        sample_size = sample_size or self.data_registry.monte_carlo['sample_size'] # type: ignore
 
         if (self.activity_type == 'custom'):
             activity_defn, _ = self.generate_custom_activity_expiration()
@@ -549,9 +545,9 @@ class VirusFormData(FormData):
             return (self.custom_activity['physical_activity'], respiratory_dict)
         else:
             respiratory_dict = {}
-            for respiratory_activity in activity_dict['custom_activity']['respiratory_activity']:
+            for respiratory_activity in activity_dict['custom_activity']['respiratory_activity']: # type: ignore
                 respiratory_dict[respiratory_activity['type']] = respiratory_activity['percentage']
-            return (activity_dict['custom_activity']['physical_activity'], respiratory_dict)
+            return (activity_dict['custom_activity']['physical_activity'], respiratory_dict) # type: ignore
 
     def infected_population(self, virus, dynamic_group: typing.Optional[dict] = None) -> mc.InfectedPopulation:
         """
@@ -591,19 +587,19 @@ class VirusFormData(FormData):
             )
         else:
             # Occupancy
-            infected_occupancy = dynamic_group['infected']
+            infected_occupancy = dynamic_group['infected'] # type: ignore
             if infected_occupancy == 0:
                 return False
             infected_presence = None
 
             infected_presence = models.SpecificInterval(
                 present_times=tuple((time_string_to_minutes(interval['start_time']) / 60, time_string_to_minutes(interval['finish_time']) / 60) 
-                                    for interval in dynamic_group["presence"])
+                                    for interval in dynamic_group["presence"]) # type: ignore
             )
 
             # Activity and expiration
-            activity_type = dynamic_group['activity_type']
-            activity_defn = self.data_registry.population_scenario_activity[activity_type]['activity']
+            activity_type = dynamic_group['activity_type'] # type: ignore
+            activity_defn = self.data_registry.population_scenario_activity[activity_type]['activity'] # type: ignore
             expiration_defn = self.data_registry.population_scenario_activity[activity_type]['expiration']
             if (activity_type == 'smallmeeting'):
                 # Conversation of N people is approximately 1/N% of the time speaking.
@@ -616,14 +612,14 @@ class VirusFormData(FormData):
             expiration = build_expiration(self.data_registry, expiration_defn)
 
             # Mask
-            if dynamic_group['mask_wearing_option'] == 'mask_on':
-                mask = mask_distributions(self.data_registry)[dynamic_group['mask_type']]
+            if dynamic_group['mask_wearing_option'] == 'mask_on': # type: ignore
+                mask = mask_distributions(self.data_registry)[dynamic_group['mask_type']] # type: ignore
             else:
                 mask = models.Mask.types['No mask']
 
             return mc.InfectedPopulation(
                 data_registry=self.data_registry,
-                identifier=dynamic_group['identifier'],
+                identifier=dynamic_group['identifier'], # type: ignore
                 number=infected_occupancy,
                 presence=infected_presence,
                 virus=virus,
@@ -677,41 +673,41 @@ class VirusFormData(FormData):
             )
         
         else:
-            exposed_occupancy = dynamic_group['total_people'] - dynamic_group['infected']
+            exposed_occupancy = dynamic_group['total_people'] - dynamic_group['infected'] # type: ignore
             if exposed_occupancy == 0:
                 return False
             exposed_presence = models.SpecificInterval(
                 present_times=tuple((time_string_to_minutes(interval['start_time']) / 60, time_string_to_minutes(interval['finish_time']) / 60) 
-                                    for interval in dynamic_group["presence"])
+                                    for interval in dynamic_group["presence"]) # type: ignore
             )
 
             # Activity
-            activity_defn = (dynamic_group['custom_activity']['physical_activity']
-                                if dynamic_group['activity_type'] == 'custom'
-                                else str(self.data_registry.population_scenario_activity[dynamic_group['activity_type']]['activity']))
+            activity_defn = (dynamic_group['custom_activity']['physical_activity'] # type: ignore
+                                if dynamic_group['activity_type'] == 'custom' # type: ignore
+                                else str(self.data_registry.population_scenario_activity[dynamic_group['activity_type']]['activity'])) # type: ignore
             activity = activity_distributions(self.data_registry)[activity_defn]
 
             # Vaccination
-            if bool(int(dynamic_group['vaccine_option'])):
+            if bool(int(dynamic_group['vaccine_option'])): # type: ignore
                 host_immunity = data.vaccine_primary_host_immunity[dynamic_group['vaccine_type']] # type: ignore
                 # if booster
-                if (bool(int(dynamic_group['vaccine_booster_option'])) and dynamic_group['vaccine_booster_type'] != 'Other'):
+                if (bool(int(dynamic_group['vaccine_booster_option'])) and dynamic_group['vaccine_booster_type'] != 'Other'): # type: ignore
                     for vaccine in data.vaccine_booster_host_immunity:
-                        if (vaccine['primary series vaccine'] == dynamic_group['vaccine_type'] and
-                            vaccine['booster vaccine'] == dynamic_group['vaccine_booster_type']):
+                        if (vaccine['primary series vaccine'] == dynamic_group['vaccine_type'] and # type: ignore
+                            vaccine['booster vaccine'] == dynamic_group['vaccine_booster_type']): # type: ignore
                             host_immunity = vaccine['VE'] # type: ignore
                             break
             else:
                 host_immunity = 0.
 
             # Mask
-            if dynamic_group['mask_wearing_option'] == 'mask_on':
-                mask = mask_distributions(self.data_registry)[dynamic_group['mask_type']]
+            if dynamic_group['mask_wearing_option'] == 'mask_on': # type: ignore
+                mask = mask_distributions(self.data_registry)[dynamic_group['mask_type']] # type: ignore
             else:
                 mask = models.Mask.types['No mask']
 
             return mc.Population(
-                identifier=dynamic_group['identifier'],
+                identifier=dynamic_group['identifier'], # type: ignore
                 number=exposed_occupancy,
                 presence=exposed_presence,
                 activity=activity,
