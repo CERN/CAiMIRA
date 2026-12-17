@@ -5,6 +5,7 @@ import io
 import copy
 import typing
 import numpy as np
+import itertools
 import matplotlib.pyplot as plt
 from collections import defaultdict
 
@@ -114,9 +115,23 @@ def _concentrations_with_sr_breathing(form: VirusFormData, model: models.Exposur
     """
     Returns the zoomed viral concentrations.
     """
-    for interactions in model.short_range:
-        for index, (start, stop) in enumerate([interaction.presence.boundaries()[0] for interaction in interactions]):
-            if start <= time <= stop and form.short_range_interactions[model.identifier][index]['expiration'] == 'Breathing':
+    interactions_from_model = itertools.chain.from_iterable(model.short_range) 
+    # sort the short-range interactions in the form in the same order as interactions_from_model
+    interactions_from_form = itertools.chain.from_iterable(tuple(
+        tuple(
+            interaction
+            for interaction in form.short_range_interactions
+            if interaction["infected_id"] == infected_population.identifier
+            and interaction["exposed_id"] == model.identifier
+        )
+        for infected_population in model.infected_populations 
+    ))
+    for sr_model, sr_info in zip(interactions_from_model, interactions_from_form):
+        start, stop = sr_model.presence.boundaries()[0]
+        if sr_info['activity_type'] == 'custom':
+            if start <= time <= stop and sr_info['custom_activity']['expiration'] == 'Breathing':
+                return model.concentration(float(time)), fn_name
+        elif start <= time <= stop and sr_info['activity_type']['expiration'] == 'Breathing':
                 return model.concentration(float(time)), fn_name
     return model.concentration_model.concentration(float(time)), fn_name
 
@@ -206,8 +221,12 @@ def group_results(form: VirusFormData, model_group: models.ExposureModelGroup) -
         }
 
         # In case of conditional probability plot
+        if form.occupancy:
+            virus_type = form.occupancy['virus_type']
+        else:
+            virus_type = form.virus_type
         if (form.conditional_probability_viral_loads and
-                single_group.data_registry.virological_data['virus_distributions'][form.virus_type]['viral_load_in_sputum'] == ViralLoads.COVID_OVERALL.value):  # type: ignore
+                single_group.data_registry.virological_data['virus_distributions'][virus_type]['viral_load_in_sputum'] == ViralLoads.COVID_OVERALL.value):  # type: ignore
             conditional_probability_data = manufacture_conditional_probability_data(single_group, prob)
             groups[single_group.identifier].update({
                 "conditional_probability_data": conditional_probability_data,
@@ -215,7 +234,7 @@ def group_results(form: VirusFormData, model_group: models.ExposureModelGroup) -
             })
 
         # Probabilistic exposure
-        if form.exposure_option == "p_probabilistic_exposure":
+        if not form.occupancy and form.exposure_option == "p_probabilistic_exposure":
             groups[single_group.identifier].update({
                 "prob_probabilistic_exposure": np.array(single_group.total_probability_rule()).mean()
             })
@@ -465,74 +484,65 @@ def manufacture_alternative_scenarios(form: VirusFormData) -> typing.Dict[str, m
     Generates the data structure containing all the alternative scenarios.
     It is only compatible with single group occupancy models, therefore
     it returns an ExposureModel object and not an ExposureModelGroup.
+
+    # TODO: update for dynamic occupancy
     """
     scenarios: typing.Dict[str, models.ExposureModelGroup] = {}
-    if (form.short_range_option == "short_range_no"):
-        # Two special option cases - HEPA and/or FFP2 masks.
-        FFP2_being_worn = bool(form.mask_wearing_option ==
-                               'mask_on' and form.mask_type == 'FFP2')
-        if FFP2_being_worn and form.hepa_option:
-            FFP2andHEPAalternative = dataclass_utils.replace(
-                form, mask_type='Type I')
-            if not (form.hepa_option and form.mask_wearing_option == 'mask_on' and form.mask_type == 'Type I'):
-                scenarios['Base scenario with HEPA filter and Type I masks'] = FFP2andHEPAalternative.build_model()
-        if not FFP2_being_worn and form.hepa_option:
-            noHEPAalternative = dataclass_utils.replace(form, mask_type='FFP2')
-            noHEPAalternative = dataclass_utils.replace(
-                noHEPAalternative, mask_wearing_option='mask_on')
-            noHEPAalternative = dataclass_utils.replace(
-                noHEPAalternative, hepa_option=False)
-            if not (not form.hepa_option and FFP2_being_worn):
-                scenarios['Base scenario without HEPA filter, with FFP2 masks'] = noHEPAalternative.build_model()
+    if not form.occupancy:
+        if (form.short_range_option == "short_range_no"):
+            # Two special option cases - HEPA and/or FFP2 masks.
+            FFP2_being_worn = bool(form.mask_wearing_option ==
+                                'mask_on' and form.mask_type == 'FFP2')
+            if FFP2_being_worn and form.hepa_option:
+                FFP2andHEPAalternative = dataclass_utils.replace(
+                    form, mask_type='Type I')
+                if not (form.hepa_option and form.mask_wearing_option == 'mask_on' and form.mask_type == 'Type I'):
+                    scenarios['Base scenario with HEPA filter and Type I masks'] = FFP2andHEPAalternative.build_model()
+            if not FFP2_being_worn and form.hepa_option:
+                noHEPAalternative = dataclass_utils.replace(form, mask_type='FFP2')
+                noHEPAalternative = dataclass_utils.replace(
+                    noHEPAalternative, mask_wearing_option='mask_on')
+                noHEPAalternative = dataclass_utils.replace(
+                    noHEPAalternative, hepa_option=False)
+                if not (not form.hepa_option and FFP2_being_worn):
+                    scenarios['Base scenario without HEPA filter, with FFP2 masks'] = noHEPAalternative.build_model()
 
-        # The remaining scenarios are based on Type I masks (possibly not worn)
-        # and no HEPA filtration.
-        form = dataclass_utils.replace(form, mask_type='Type I')
-        if form.hepa_option:
-            form = dataclass_utils.replace(form, hepa_option=False)
+            # The remaining scenarios are based on Type I masks (possibly not worn)
+            # and no HEPA filtration.
+            form = dataclass_utils.replace(form, mask_type='Type I')
+            if form.hepa_option:
+                form = dataclass_utils.replace(form, hepa_option=False)
 
-        with_mask = dataclass_utils.replace(
-            form, mask_wearing_option='mask_on')
-        without_mask = dataclass_utils.replace(
-            form, mask_wearing_option='mask_off')
+            with_mask = dataclass_utils.replace(
+                form, mask_wearing_option='mask_on')
+            without_mask = dataclass_utils.replace(
+                form, mask_wearing_option='mask_off')
 
-        if form.ventilation_type == 'mechanical_ventilation':
-            # scenarios['Mechanical ventilation with Type I masks'] = with_mask.build_model()
-            if not (form.mask_wearing_option == 'mask_off'):
-                scenarios['Mechanical ventilation without masks'] = without_mask.build_model(
-                )
+            if form.ventilation_type == 'mechanical_ventilation':
+                # scenarios['Mechanical ventilation with Type I masks'] = with_mask.build_model()
+                if not (form.mask_wearing_option == 'mask_off'):
+                    scenarios['Mechanical ventilation without masks'] = without_mask.build_model(
+                    )
 
-        elif form.ventilation_type == 'natural_ventilation':
-            # scenarios['Windows open with Type I masks'] = with_mask.build_model()
-            if not (form.mask_wearing_option == 'mask_off'):
-                scenarios['Windows open without masks'] = without_mask.build_model()
+            elif form.ventilation_type == 'natural_ventilation':
+                # scenarios['Windows open with Type I masks'] = with_mask.build_model()
+                if not (form.mask_wearing_option == 'mask_off'):
+                    scenarios['Windows open without masks'] = without_mask.build_model()
 
-        # No matter the ventilation scheme, we include scenarios which don't have any ventilation.
-        with_mask_no_vent = dataclass_utils.replace(
-            with_mask, ventilation_type='no_ventilation')
-        without_mask_or_vent = dataclass_utils.replace(
-            without_mask, ventilation_type='no_ventilation')
+            # No matter the ventilation scheme, we include scenarios which don't have any ventilation.
+            with_mask_no_vent = dataclass_utils.replace(
+                with_mask, ventilation_type='no_ventilation')
+            without_mask_or_vent = dataclass_utils.replace(
+                without_mask, ventilation_type='no_ventilation')
 
-        if not (form.mask_wearing_option == 'mask_on' and form.mask_type == 'Type I' and form.ventilation_type == 'no_ventilation'):
-            scenarios['No ventilation with Type I masks'] = with_mask_no_vent.build_model()
-        if not (form.mask_wearing_option == 'mask_off' and form.ventilation_type == 'no_ventilation'):
-            scenarios['Neither ventilation nor masks'] = without_mask_or_vent.build_model()
-    else:
-        # Adjust the number of exposed people with long-range exposure based on short-range interactions
-        if not form.occupancy:
-            no_short_range_alternative = dataclass_utils.replace(form, short_range_interactions={}, total_people=form.total_people - form.short_range_occupants)
+            if not (form.mask_wearing_option == 'mask_on' and form.mask_type == 'Type I' and form.ventilation_type == 'no_ventilation'):
+                scenarios['No ventilation with Type I masks'] = with_mask_no_vent.build_model()
+            if not (form.mask_wearing_option == 'mask_off' and form.ventilation_type == 'no_ventilation'):
+                scenarios['Neither ventilation nor masks'] = without_mask_or_vent.build_model()
         else:
-            for group_id, group in form.occupancy.items():
-                # Check if the group exists in short-range interactions
-                if group_id in form.short_range_interactions:
-                    short_range_count = form.short_range_occupants
-                    total_people = group['total_people']
-                    if total_people > short_range_count > 0:
-                        # Update the total_people with the adjusted value
-                       group['total_people'] = max(0, total_people - short_range_count)
-            no_short_range_alternative = dataclass_utils.replace(form, short_range_interactions={}, occupancy=form.occupancy)        
-        scenarios['Base scenario without short-range interactions'] = no_short_range_alternative.build_model()
-
+            # Adjust the number of exposed people with long-range exposure based on short-range interactions
+            no_short_range_alternative = dataclass_utils.replace(form, short_range_interactions={})
+            scenarios['Base scenario without short-range interactions'] = no_short_range_alternative.build_model()    
     for scenario_name, scenario in scenarios.items():
         scenarios[scenario_name] = scenario.exposure_models[0] # type: ignore
     return scenarios
