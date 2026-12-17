@@ -21,6 +21,10 @@ LOG = logging.getLogger("MODEL")
 
 minutes_since_midnight = typing.NewType('minutes_since_midnight', int)
 
+REQUIRED_SHORT_RANGE_FIELDS = frozenset({
+    'exposed_id', 'n_exposed', 'infected_id', 'activity_type',
+    'custom_activity', 'distance', 'start_time', 'duration',
+})
 
 @dataclasses.dataclass
 class VirusFormData(FormData):
@@ -181,20 +185,67 @@ class VirusFormData(FormData):
 
         # Validate short-range interactions interval
         if self.short_range_option == "short_range_yes":
-            if isinstance(self.short_range_interactions, dict):
+            if not isinstance(self.short_range_interactions, list):
+                raise TypeError(f'short_range_interactions must be passed in a list. Got {type(self.short_range_interactions)}')
                 # Checks if short_range_interactions input is not empty
-                if len(self.short_range_interactions) == 0:
-                    raise ValueError(f'When short_range_option input is set to "{self.short_range_option}", the short_range_interactions input should not be empty. Got {self.short_range_interactions}.')
-                # Checks that the number of groups in the short_range_interactions input is less or equal than those defined in the occupancy
-                elif not self.occupancy:
-                    # Legacy usage - occupancy input is not defined (default empty dict)
-                    if len(self.short_range_interactions) > 1:
-                        raise ValueError(f'Incompatible number of occupancy groups in the short_range_interactions input. Got {len(self.short_range_interactions)} groups when the maximum is 1.')
+            if len(self.short_range_interactions) == 0:
+                raise ValueError(f'When short_range_option input is set to "{self.short_range_option}", the short_range_interactions input should not be empty. Got {self.short_range_interactions}.')
+
+            # Already processed interactions for overlap checking
+            existing_sr_interaction_interval: typing.List = []
+
+            for i, interaction in enumerate(self.short_range_interactions):
+                if not isinstance(interaction, dict):
+                    raise TypeError(f"Interaction {i} must be an object")
+                if missing := REQUIRED_SHORT_RANGE_FIELDS - interaction.keys():
+                    raise ValueError(f"Interaction {i} is missing: {', '.join(sorted(missing))}")
+
+                # Legacy usage - occupancy input is not defined (default empty dict)
+                if not self.occupancy:
+                    # It means that we have a single exposure model
+                    lr_start = min(self.infected_start, self.exposed_start)/60
+                    lr_stop = max(self.infected_finish, self.exposed_finish)/60
+                    
+                    if not self.check_interaction_is_within_long_range(interaction, lr_start, lr_stop):
+                        raise ValueError(
+                            f'Short-range interactions must occur during simulation time. Got {interaction} in occupancy group "{interaction['exposed_id']}".'
+                        )
+                    
+                    # Add interaction to the list of already processed interactions
+                    existing_sr_interaction_interval.append(interaction)
+
                 else:
-                    if len(self.short_range_interactions) > len(self.occupancy):
-                        raise ValueError(f'Incompatible number of occupancy groups in the short_range_interactions input. Got {len(self.short_range_interactions)} groups when the maximum is {len(self.occupancy)} (from the occupancy input).')
-                for group_id, interactions in self.short_range_interactions.items():
-                    self.validate_short_range_interaction_input(group_id, interactions)
+                    # Find corresponding exposure group
+                    occupancy_group_obj = next(
+                        (group for group in self.occupancy['groups']
+                        if group['identifier'] == interaction['exposed_id']),
+                        None
+                    )
+
+                    if occupancy_group_obj is None:
+                        raise ValueError(
+                            f'Occupancy group "{interaction['exposed_id']}" referenced in short-range interactions was not found in the occupancy input.'
+                        )
+
+                    is_within_any_lr = False
+                    for presence in occupancy_group_obj['presence']:
+                        # Check for correct timing within long-range exposure and overlaps with existing interactions
+                        lr_start = time_string_to_minutes(presence['start_time'])/60
+                        lr_stop = time_string_to_minutes(presence['finish_time'])/60
+                        
+                        # Flag to check if interaction falls within any long-range exposure interval
+                        if self.check_interaction_is_within_long_range(interaction, existing_sr_interaction_interval, lr_start, lr_stop):
+                            is_within_any_lr = True
+                        
+                        # Add interaction to the list of processed interactions if within long-range
+                        existing_sr_interaction_interval.append(interaction)
+    
+                    # If the interaction does not fall within any presence interval of the occupancy group, raise an error
+                    if not is_within_any_lr:
+                        raise ValueError(
+                            f'Short-range interaction {interaction} does not fall within any presence interval in occupancy group "{group_id}".'
+                        )
+
 
     def validate_custom_activity(self, dynamic_group: typing.Optional[dict] = None):
         if self.occupancy and dynamic_group:

@@ -135,97 +135,6 @@ class FormData:
             # Checks for the occupancy group uniqueness of intervals
             self.check_overlap(presence_interval, existing_occupancy_presence_interval)
             existing_occupancy_presence_interval.append(presence_interval)
-
-    def validate_short_range_interaction_input(self, group_id: str, sr_interactions: typing.List):
-        """
-        Validates the short-range interactions within an occupancy group.
-        """
-        # Within a group, checks if the short-range input is a valid list
-        if not isinstance(sr_interactions, list):
-            raise TypeError(f'The short-range interactions in occupancy group "{group_id}" should be defined in a valid list. Got {type(sr_interactions)}.')
-        # Within a group, checks if the list is populated
-        if len(sr_interactions) == 0:
-            raise TypeError(f'The short-range interactions in occupancy group "{group_id}" should be a non-empty list. Got {type(sr_interactions)}.')
-        
-        # Already processed interactions for overlap checking
-        existing_sr_interaction_interval: typing.List = []
-
-        for interaction in sr_interactions:
-            # Checks if each interaction is a valid dict
-            if not isinstance(interaction, typing.Dict):
-                raise TypeError(f'Each short-range interaction should be a dictionary. Got {type(interaction)} in occupancy group "{group_id}".')
-            
-            # Parameters in each short-range interaction
-            interaction_params = interaction.keys()
-
-            # Checks for the expiration key and its constraints
-            if "expiration" not in interaction_params:
-                raise TypeError(f'Missing "expiration" key in short-range interaction for occupancy group "{group_id}". Got keys: {", ".join(interaction_params)}.')
-            else:
-                expiration = interaction["expiration"]
-                if expiration not in list(self.data_registry.expiration_particle['expiration_BLO_factors'].keys()): # type: ignore
-                    raise ValueError(f'Invalid expiration value in short-range interaction for occupancy group "{group_id}". Got "{expiration}".')
-
-            # Checks for start_time key and its format
-            if "start_time" not in interaction_params:
-                raise TypeError(f'Missing "start_time" key in short-range interaction for occupancy group "{group_id}". Got keys: {", ".join(interaction_params)}.')
-            else:
-                start_time = interaction["start_time"]
-                if not re.compile("^(2[0-3]|[01]?[0-9]):([0-5]?[0-9])$").match(start_time):
-                    raise ValueError(f'Invalid time format for start_time in short-range interaction for occupancy group "{group_id}". Expected HH:MM, got {start_time}.')
-            
-            # Checks for "duration" and its format
-            if "duration" not in interaction_params:
-                raise TypeError(f'Missing "duration" key in short-range interaction for occupancy group "{group_id}". Got keys: {", ".join(interaction_params)}.')
-            else:
-                duration = interaction["duration"]
-                if duration < 0:
-                    raise ValueError(f'The duration value in short-range interaction for occupancy group "{group_id}" should be a non-negative integer. Got {duration}.')
-
-            # Legacy usage - occupancy input is not defined (default empty dict)
-            if not self.occupancy:
-                # It means that we have a single exposure model
-                lr_start = min(self.infected_start, self.exposed_start)/60
-                lr_stop = max(self.infected_finish, self.exposed_finish)/60
-                
-                if not self.check_interaction_is_within_long_range(interaction, existing_sr_interaction_interval, lr_start, lr_stop):
-                    raise ValueError(
-                        f'Short-range interactions must occur during simulation time. Got {interaction} in occupancy group "{group_id}".'
-                    )
-                
-                # Add interaction to the list of already processed interactions
-                existing_sr_interaction_interval.append(interaction)
-            else:
-                # Find corresponding exposure group
-                occupancy_group_obj = next(
-                    (group for group in self.occupancy['groups']
-                    if group['identifier'] == group_id),
-                    None
-                )
-
-                if occupancy_group_obj is None:
-                    raise ValueError(
-                        f'Occupancy group "{group_id}" referenced in short-range interactions was not found in the occupancy input.'
-                    )
-
-                is_within_any_lr = False
-                for presence in occupancy_group_obj['presence']:
-                    # Check for correct timing within long-range exposure and overlaps with existing interactions
-                    lr_start = time_string_to_minutes(presence['start_time'])/60
-                    lr_stop = time_string_to_minutes(presence['finish_time'])/60
-                    
-                    # Flag to check if interaction falls within any long-range exposure interval
-                    if self.check_interaction_is_within_long_range(interaction, existing_sr_interaction_interval, lr_start, lr_stop):
-                        is_within_any_lr = True
-                    
-                    # Add interaction to the list of processed interactions if within long-range
-                    existing_sr_interaction_interval.append(interaction)
-
-                # If the interaction does not fall within any presence interval of the occupancy group, raise an error
-                if not is_within_any_lr:
-                    raise ValueError(
-                        f'Short-range interaction {interaction} does not fall within any presence interval in occupancy group "{group_id}".'
-                    )
     
     def validate_dynamic_occupancy_format(self, occupancy: typing.Dict):
         """
@@ -282,18 +191,14 @@ class FormData:
             raise ValueError
         return entry_start, entry_finish
     
-    def check_interaction_is_within_long_range(self, interaction: typing.Dict, existing_interactions: typing.List, 
+    def check_interaction_is_within_long_range(self, interaction: typing.Dict,
                                                lr_start: float, lr_stop: float) -> bool:
         """
         Check if the short-range interaction falls within the long-range exposure time.
-        Check if the short-range interaction given as input overlaps with any already 
-        existing interactions for the same occupancy group. 
         """
         interaction_start, interaction_finish = self.get_start_and_finish_time(interaction)
         # Check if the SR interaction is within the LR exposure time
         if lr_start <= interaction_start <= lr_stop and lr_start <= interaction_finish <= lr_stop:
-            # Check the overlap with already existing interactions
-            self.check_overlap(interaction, existing_interactions)
             return True
         return False
     
